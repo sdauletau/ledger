@@ -1111,6 +1111,36 @@ details+details{margin-top:0}
 .asset-pair small{color:var(--on-night)}.asset-pair>div+div small{color:var(--mint)}
 .asset-pair strong{font:600 30px var(--display);letter-spacing:-.035em;margin-top:8px}
 .asset-pair span{font:500 13px var(--mono);overflow-wrap:anywhere}
+.failed-checks li{font:500 14px/1.55 var(--mono)}
+.answer p:first-child{margin-top:0}
+@media screen and (min-width:701px){
+ .fault-rows th:first-child{width:19%}
+ .fault-rows th:nth-child(2){width:38%}
+ .recovery-entries :is(td,th):nth-last-child(-n+2){text-align:right}
+ .recovery-entries thead th{white-space:normal}
+}
+@media screen and (max-width:700px){
+ :is(.fault-rows,.recovery-entries) thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ :is(.fault-rows,.recovery-entries) tbody tr{display:grid;grid-template-columns:minmax(0,1fr);padding:14px;border-bottom:1px solid var(--line)}
+ :is(.fault-rows,.recovery-entries) tbody tr:last-child{border:0}
+ :is(.fault-rows,.recovery-entries) tbody tr :is(th,td){padding:0;border:0;width:auto;text-align:left}
+ .fault-rows tbody th{font-size:16px}
+ .fault-rows td{margin-top:6px}
+ .fault-rows td+td:before,.recovery-entries td:not(:first-of-type):before{display:block;color:var(--sub);font:500 11px/1.45 var(--mono);text-transform:uppercase;margin:6px 0 2px}
+ .fault-rows td+td:before{content:"How to fix it"}
+ .recovery-entries tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+ .recovery-entries tbody th,.recovery-entries td:first-of-type{grid-column:1/-1}
+ .recovery-entries td:first-of-type{font-weight:600}
+ .recovery-entries td:nth-child(3):before{content:"Debit"}
+ .recovery-entries td:nth-child(4):before{content:"Credit"}
+ .recovery-entries td:nth-child(5):before{content:"Units"}
+ .recovery-entries td:nth-child(6):before{content:"Cedar’s balance"}
+ #rebuild .check-layers+.values :is(th,td){white-space:normal;padding:9px 5px}
+ #rebuild .check-layers+.values tbody th{overflow-wrap:anywhere}
+}
+@media screen and (min-width:1100px){
+ #rebuild [data-set="Discrepancy"]{padding-inline:11px;font-size:14px}
+}
 .timing{margin:16px 0}
 .timing label{display:grid;grid-template-columns:28px 110px 1fr auto;align-items:center;gap:8px;border-bottom:1px solid var(--line2);cursor:pointer;padding:14px 8px;font-size:16px}
 .timing input{margin:0}
@@ -1526,6 +1556,11 @@ details.step-why summary:after{font-size:21px;margin-top:-1px}
  #paper .print-reconcile .fault-rows tr th:first-child{width:20%;min-width:75pt}
  #paper .print-reconcile .fault-rows {break-inside:avoid}
  #paper .print-reconcile .fault-rows tr :is(td,th){padding:4pt}
+ #paper .print-reconcile :is(.original-settlement,.refund-entry,.timing-rows),
+ #paper .print-shortfall :is(.scroll,.lesson:last-child){break-inside:avoid}
+ #paper .print-reconcile .timing-rows :is(th:first-child,th:nth-child(3)){white-space:nowrap}
+ #paper .print-reconcile .timing-rows th:nth-child(2){width:23%}
+ #paper .print-reconcile .timing-rows :is(th,td):nth-child(3){text-align:right}
 }
 
 @media print{
@@ -2088,8 +2123,8 @@ const chapters=[
   ['decisions','Freezes, releases & returns','Choose a compliance decision and follow the money through each possible outcome.'],
   ['failures','When a request fails','Investigate a timeout, restore a damaged ledger and decide when it is safe to restart.'],
   ['assets','Other assets & rails','Pay gas with a second asset, compare internal transfers and follow an inbound USD wire.'],
-  ['reconcile','Reconciling the books','Rebuild the ledger from its legs. Then compare the result with independent custody evidence.'],
-  ['shortfall','The missing 0.04 TKN','Investigate a shortfall, correct a fee and choose how to deal with an account that has already spent the refund.'],
+  ['reconcile','Reconciling the books','Trace a refund through the journal and wallet. Then compare the ledger with the assets the custodian actually holds.'],
+  ['shortfall','The missing 0.04 TKN','Find the four missing base units. See how correcting a fee affects what we owe Cedar and whether we can cover every customer’s balance.'],
   ['watch','Your turn at the desk','Take charge of eight decisions across custody, accounting and operations. Each answer comes with the evidence.']
 ].map(([slug,title,intro],i)=>({slug,title,intro,n:i+1,part:Math.floor(i/3)}));
 const chevrons={
@@ -3067,15 +3102,19 @@ function assetsChapter(){
 // Reconciliation lab. The discrepancies are injected only into disposable copies.
 const refundId=legsFor(states[last('send')],'ENT-060').find(p=>p.account_id==='ACC-220').id;
 const faults={
- clean:['Clean close','All balances tie internally. To check the actual assets, obtain independent custody evidence.'],
- mirror:['Stale wallet','The journal and account ACC-220 agree. Rebuild the stale wallet mirror under controls. Posting another credit would create money.'],
- line:['Missing credit','The 10-unit refund posting is missing. The settlement no longer balances. Stop relying on the totals, preserve the evidence and investigate the source of the incomplete journal.'],
- misroute:['Misrouted refund',`Both sides balance, the wallet agrees with Customer, and every stored total matches the postings. Yet ${refundId} sent 10 units to Restricted without authority. Compare the posting destinations with the instruction and arrange an approved correction.`],
- total:['Bad total','The Vault cache is wrong. Its source postings still reconcile. Check how the running total was calculated and restore it from verified history.'],
- price:['Altered price','PRC-003 was changed from $24.50 to $24.60 per token. Quantities and account roles still pass. Only comparison with the preserved observation reveals this change. In a live close, retrieve independently held price evidence.'],
- rate:['Missing price','The TKN totals still add up. Price PRC-003 is missing, so the historical valuation cannot be reproduced. Restore the exact observation from evidence.'],
- pending:['Stale hold','The payment has settled but the wallet still reserves 25. Reconcile live hold records under lock before removing anything.']
+ clean:['Clean close','The wallet, Customer account and Vault each show 2,985 units.','Compare Vault with an independent custody statement before signing off.'],
+ mirror:['Stale wallet','The Customer account shows 2,985 units. The wallet still shows 2,975.','Rebuild the wallet from verified postings and live holds. Another credit would pay the refund twice.'],
+ line:['Missing credit','The 10-unit credit to Customer is missing. Debits exceed credits by 10.','Preserve the damaged copy. Recover the missing posting from verified history before rebuilding balances.'],
+ misroute:['Misrouted refund','The journal balances, but the 10 units went to Restricted. Both Customer and the wallet show 2,975.','Verify the instruction. With approval, post a correction moving 10 units from Restricted to Customer.'],
+ total:['Bad total','Vault shows 2,986 units. Its postings add up to 2,985.','Check how the stored total was calculated and rebuild it from verified postings.'],
+ price:['Altered price','PRC-003 changed from $24.50 to $24.60 per TKN. The same number of tokens moved.','Check the price against the independently saved quote before signing off.'],
+ rate:['Missing price','Three postings refer to the same missing price, PRC-003. The TKN totals still balance.','Recover the original quote. Today’s price cannot establish what the tokens were worth at settlement.'],
+ pending:['Stale hold','The payment settled, but the wallet still reserves 25 units. Cedar can spend only 2,960 of 2,985 units.','Lock the wallet and check all active holds. Release only the reservation confirmed to be stale.']
 };
+const refundFaults=['mirror','line','misroute'];
+function faultComparison(kinds,caption){
+ return scrollTable(['Mistake','What went wrong?','How to fix it'],kinds.map(id=>faults[id]),caption,'fault-rows');
+}
 function distorted(kind){
  const db=structuredClone(states[last('send')]);
  if(kind==='mirror')db.wallets[0].booked-=10n;
@@ -3093,15 +3132,20 @@ function distorted(kind){
  return db;
 }
 function reconciliationLab(){
- const kind=lessonState.Discrepancy||'clean',db=distorted(kind),errors=verify(db);
+ const kind=lessonState.Discrepancy||'clean',db=distorted(kind);
+ const checks=testLayers(db,states[last('send')]),{errors,ok}=checks;
+ const [label,finding,action]=faults[kind];
+ const verdict=ok?'Internal checks passed':kind==='price'?'Balances agree, but the price changed. Investigation required.':label+' · Review required';
  const rows=rebuild(db),a=db.wallets[0];
  const code=lessonState.Account||'ACC-220',selected=rows.find(r=>r.id===code);
- return `<p>Use the settled book. Select an error to change a copy of the data. The checks run again against the altered rows.</p>
+ return `<h3>Test a copy of the book</h3>
+ <p>Choose one mistake at a time. Each test starts from the same clean settlement. A single mistake can trigger several warnings.</p>
  ${choices('Discrepancy',Object.entries(faults).map(([id,[label]])=>[id,label]),kind)}
- ${testLayers(db,states[last('send')])}
- <div class="answer ${errors.length?'flag':'pass'}" aria-live="polite">
- <b>${errors.length?errors.length+' exception'+(errors.length===1?'':'s'):'Internal checks passed'}</b>${errors.length?'<ul>'+errors.map(m=>'<li>'+m+'</li>').join('')+'</ul>':''}
- <p>${faults[kind][1]}</p></div>
+ <div class="answer ${ok?'pass':'flag'}" role="status">
+ <b>${verdict}</b><p>${finding} ${action}</p></div>
+ ${layerReport(checks)}
+ ${errors.length?`<details class="failed-checks"><summary>Inspect ${errors.length} failed check${errors.length===1?'':'s'}</summary><ul>${errors.map(m=>'<li>'+m+'</li>').join('')}</ul></details>`:''}
+ <h3>Compare the account totals</h3>
  ${scrollTable(['Account','Unit','Debits','Credits','Rebuilt','Stored','Difference'],rows.map(r=>[r.id+' · '+r.name,r.asset==='USD'?'cents':'units',fmt(r.dr),fmt(r.cr),fmt(r.derived),fmt(r.total),`<b class="${r.total===r.derived?'green-text':'orange-text'}">${signed(r.total-r.derived)}</b>`]),'Rebuilt versus cached balances','values')}
  <p class="fine">Difference = stored − rebuilt. A credit-normal balance is credits minus debits. A debit-normal balance is debits minus credits.</p>
  ${metrics([['Customer · ACC-220',fmt(ledger(db,'ACC-220'))],['Wallet booked',fmt(a.booked),kind==='mirror'?'risk':''],['Reserved',fmt(a.reserved),kind==='pending'?'risk':''],['Available',fmt(available(a))]])}
@@ -3119,31 +3163,56 @@ function postingTrail(db,row){
  return lines.length?scrollTable(['Posting','Entry','Event','Side','Effect','Running balance'],lines,'Contributing postings','values posting-trail'):'<p>This account has no postings. Its opening balance is zero.</p>';
 }
 const timing=[
- ['RCP-012','Final deposit, still unposted',300n,true,'Add the deposit. Custody includes it, the journal does not.'],
- ['RCP-008','Net outflow, still unposted',-2015n,true,'Subtract the actual payment and fee once.'],
- ['RCP-005','Already booked, later restricted',600n,false,'Vault already includes this asset. Its restriction changes a liability classification.'],
- ['RCP-013','New receipt, still pending',95n,false,'The cutoff includes only final receipts. Neither side counts RCP-013.'],
- ['TRF-073','Original authorization',-2025n,false,'The authorization moves liabilities only. RCP-008 accounts for the actual external movement.']
+ ['RCP-012','Final deposit, still unposted',300n,true,'Add 300. The custodian has received the deposit and Vault has yet to record it.'],
+ ['RCP-008','Net outflow, still unposted',-2015n,true,'Subtract 2,015. The recipient received 2,000 and the network took 15. Vault still includes both amounts.'],
+ ['RCP-005','Already booked, later restricted',600n,false,'Vault already includes the 600 restricted units. The restriction limits spending. Adding 600 would count those units twice.'],
+ ['RCP-013','New receipt, still pending',95n,false,'The 95-unit receipt is still pending. Both records exclude it until it becomes final.'],
+ ['TRF-073','Original authorization',-2025n,false,'The 2,025 units were reserved inside the ledger. Only 2,015 left custody under RCP-008. The unused 10 stayed in custody.']
 ];
 const chosenTiming=new Set();
 const bookAtCutoff=5600n,observedAtCutoff=3885n;
+function cutoffContext(){
+ return `<p>Go back to <a href="#outbound/12">OUT 12</a>, before the journal records the outflow. Vault still shows 5,000 base units from Cedar’s deposit. Now include another customer’s 600 restricted units. The ledger total is <b>5,000 + 600 = 5,600</b>.</p>
+ <p>At that same cutoff the custodian counts <b>3,885 units</b>. Its inventory includes the change from Cedar’s payment, the restricted units and a new deposit.</p>`;
+}
+function timingSolution(){
+ return `<b>Reconciled. This was a timing difference.</b> The custodian has already counted the 300-unit deposit and the 2,015-unit outflow. Together they explain the full gap of 1,715 units. Remove each adjustment as soon as its journal entry posts.`;
+}
 function timingResult(){
- const expected=bookAtCutoff+sum(timing.filter((_,i)=>chosenTiming.has(i)),row=>row[2]);
+ const selected=timing.filter((_,i)=>chosenTiming.has(i));
+ const wrong=selected.filter(row=>!row[3]);
+ const expected=bookAtCutoff+sum(selected,row=>row[2]);
  const gap=observedAtCutoff-expected;
- const complete=timing.every((row,i)=>row[3]===chosenTiming.has(i));
- return `${metrics([['Vault at cutoff',fmt(bookAtCutoff)],['Adjusted',fmt(expected)],['Provider',fmt(observedAtCutoff)],['Unexplained',signed(gap),gap?'risk':'highlight']])}
- <div role="status" class="answer ${complete?'pass':''}">${complete?'<b>Reconciled.</b> The raw gap of −1,715 consists of +300 for RCP-012 and −2,015 for RCP-008. Once both post, remove both adjustments.':'Match independent custody to adjusted Vault. Select only final movements that exist on one side of this comparison.'}</div>`;
+ const complete=!gap&&timing.every((row,i)=>row[3]===chosenTiming.has(i));
+ const terms=selected.map(([,,v])=>(v<0n?' − ':' + ')+fmt(abs(v))).join('');
+ let feedback='Look for final movements the custodian has counted and the journal has yet to record.';
+ if(complete)feedback=timingSolution();
+ else if(wrong.length){
+   feedback=wrong.map(([ref,,,,why])=>`<p><b>Leave out ${ref}.</b> ${why}</p>`).join('');
+ }else if(selected.length){
+   feedback=`<b>${selected[0][0]} belongs here.</b> ${selected[0][4]} The custodian holds ${fmt(abs(gap))} ${gap>0n?'more':'fewer'} units than the adjusted ledger. Which final ${gap>0n?'deposit':'outflow'} is missing?`;
+ }
+ return `${metrics([['Vault at cutoff',fmt(bookAtCutoff)],['Adjusted Vault',fmt(expected)],['Custodian',fmt(observedAtCutoff)],['Unexplained',signed(gap),complete?'highlight':'risk']])}
+ ${terms?formula(fmt(bookAtCutoff)+terms+' = <b>'+fmt(expected)+'</b>'):''}
+ <div class="answer ${complete?'pass':wrong.length?'flag':''}">${feedback}</div>`;
 }
 function cutoffLab(){
- return `<p>Use a wider book at <a href="#outbound/12">OUT 12</a>. Another customer has 600 booked units under restriction. That brings opening Vault to 5,600. The custodian reports 3,885 at the same final checkpoint.</p>
+ return `${cutoffContext()}
  ${scrollTable(['Confirmed custody item','Units'],[['RCP-008 · retained output','2,985'],['RCP-005 · restricted inventory','600'],['RCP-012 · new receipt','300'],['Total controlled','3,885']],'Provider inventory at the cutoff','values')}
  <p><b>RCP-008 appears twice for a reason.</b> The inventory counts what stayed in custody. The adjustment records what left, including the network fee.</p>
  ${formula('5,000 input − 2,985 retained = <b>2,015 outflow</b><br>2,000 delivered + 15 fee = 2,015')}
- <p><b>Which items adjust Vault?</b> Select the signed amounts you would include.</p>
+ <p><b>Which movements explain the gap?</b> Select the amounts to add to or subtract from Vault for this comparison. Your choices leave the journal unchanged.</p>
  <div class="timing">${timing.map(([ref,name,val],i)=>`<label><input type="checkbox" data-timing="${i}" ${chosenTiming.has(i)?'checked':''}><b>${ref}</b><span>${name}</span><strong>${signed(val)}</strong></label>`).join('')}</div>
- <div id="timingResult">${timingResult()}</div>
+ <p class="fine">Unexplained = custodian’s count − adjusted Vault. A negative number means the custodian holds fewer units than expected.</p>
+ <div id="timingResult" role="status" aria-atomic="true">${timingResult()}</div>
  <div class="buttons"><button class="text" data-act="timing-answer">Show solution</button><button class="text" data-act="timing-reset">${icon('undo',16)} Reset</button></div>
  <details><summary>Explain each adjustment</summary>${timing.map(t=>'<p><b>'+t[0]+'.</b> '+t[4]+'</p>').join('')}</details>`;
+}
+function setTimingSolution(show){
+ chosenTiming.clear();
+ for(const [i,row] of timing.entries())if(show&&row[3])chosenTiming.add(i);
+ for(const el of $$('#cutoff [data-timing]'))el.checked=chosenTiming.has(Number(el.dataset.timing));
+ $('#timingResult').innerHTML=timingResult();
 }
 document.addEventListener('change',e=>{
  if(e.target.dataset.timing!==undefined){
@@ -3153,16 +3222,21 @@ document.addEventListener('change',e=>{
  }
 });
 function reconcileChapter(){
- return `<p>A balanced journal can record the wrong amount perfectly. Close the books in layers so that each check answers a specific question.</p>
+ return `<p>A journal can balance even when the wrong account received a refund. Start with the postings, check the balances they produced, then compare the ledger with independent evidence.</p>
  ${figure('Use one cutoff and one asset at a time. Do not add USD balances to token totals.',pathDiagram([['1 · Journal','Do debits equal credits?'],['2 · Accounts','Do totals match the postings?'],['3 · Wallets','Do mirrors and holds agree?'],['4 · Custody','Do the assets exist?','dark']],'Four layers of reconciliation'))}
- ${lab('Internal checks','Break a copy of the book',widget('rebuild',reconciliationLab))}
- ${section('Reproduce the check yourself',sqlPanel())}
- ${section('Compare custody at the same cutoff',`<p>Freeze the reporting scope, network, asset, block or statement ID, wallet list and journal sequence. Obtain a separate authenticated inventory. Count each controlled output once, including restricted assets and change. Exclude unconfirmed movements consistently.</p>
+ ${lab('Internal checks','Three ways a refund can go wrong',`
+ <p>At <a href="#outbound/15">OUT 15</a>, Cedar’s payment has settled. The network used 15 of the 25 base units set aside for fees. The remaining <b>10 units (0.10 TKN)</b> should bring Cedar’s balance from 2,975 to 2,985.</p>
+ ${faultComparison(refundFaults,'Three mistakes involving the same refund')}
+ ${widget('rebuild',reconciliationLab)}`)}
+ ${section('Check the original settlement with SQL',sqlPanel())}
+ ${section('Compare custody at the same cutoff',`<p>Compare <b>Vault</b>, the amount in our ledger, with the <b>custodian’s independent count</b>. Treat a gap as a <b>timing difference</b> only when evidence shows which confirmed movement is waiting to appear on the other side.</p>
+ <p>Match the network, asset, wallets and cutoff. Save the authenticated inventory, block or statement ID and journal sequence. Count each final output once, including restricted assets and change.</p>
  ${formula('Expected custody = Vault + unposted receipts − unposted outflows')}
- <p>If the books moved first, reverse the sign of that adjustment. For example, subtract an incoming credit posted ahead of the custodian. Require each timing item to have a reference, signed amount, owner and age. Clear it when both records agree.</p>`)}
+ <p>Reverse the sign if the journal moved first. For example, subtract a deposit booked ahead of the custodian. Give each timing item a reference, signed amount, owner and age. Clear it when both records agree.</p>`)}
  ${lab('Cutoff challenge','Explain the gap',widget('cutoff',cutoffLab))}
  ${section('When a zero difference is misleading',`<p>Two errors can cancel. Compare individual movements as well as totals. Reconcile liabilities by wallet and asset, separate the firm’s inventory from customer backing and test restrictions independently. A claim on a customer cannot substitute for assets in custody.</p>
- <p>Revisit the main transfer with a changed statement. At IN 06, try matching the correct amount to the wrong output of RCP-007. At OUT 12, try two unexplained movements that cancel each other. In each case, decide what stops you from signing off.</p>
+ <p><b>Wrong output.</b> At IN 06, Cedar’s transfer identifies output 2 of RCP-007. The test statement shows 5,000 units at output 3. The totals match, but the statement cannot prove that those units belong to Cedar.</p>
+ <p><b>Offsetting errors.</b> Return to Cedar’s transfer alone at OUT 12. An extra credit of 4 and an unrelated debit of 4 cancel in the total. Neither matches a journal entry. Investigate both before signing off.</p>
  <div class="buttons">${openControlAt('IN 06','reconcile','Test the wrong output','identity')}${openControlAt('OUT 12','reconcile','Test offsetting errors','offset')}</div>
  ${note('Close the period deliberately.','Save the population, evidence, query version, timing items, exceptions and reviewer approval. Late entries need a posting date and an effective date. Reopen or adjust a closed period only under an explicit accounting policy.')}`)}
  `;
@@ -3170,28 +3244,39 @@ function reconcileChapter(){
 
 
 const evidenceSet=[
- ['Authority','The payment order','Cedar authorized 20.00 TKN for the correct recipient and a fee budget of 25 units. The agreement allows recovery of verified costs within budget, subject to separate approval.'],
- ['Journal','The posted calculation','An importer recorded 15 base units as the fee. ENT-060 credited Vault for 2,015 and returned 10 to Cedar. All journal entries balance.'],
- ['Receipt','The independent receipt','One input of 5,000 units funded a transfer of 2,000 to the recipient. The only other output returned 2,981 to our controlled address.'],
- ['Cutoff','The inventory','All timing items have cleared. The main wallet’s confirmed change is 2,981. The other controlled holdings are 600 and 300. Count each once.']
+ ['Authority','The payment order','Cedar authorized a payment of 2,000 units (20.00 TKN) and a fee of up to 25 units. The agreement allows recovery of verified costs within budget, subject to separate approval.'],
+ ['Journal','The posted calculation','The journal shows a fee of 15 units. Entry ENT-060 reduced Vault by 2,015 and returned 10 to Cedar’s wallet. Debits equal credits.'],
+ ['Receipt','The independent receipt','The payment used 5,000 units. The recipient received 2,000. The only other output returned 2,981 to our address as change. The network kept the rest as its fee.'],
+ ['Cutoff','The inventory','The custodian counted 2,981 units of change, 600 restricted units and the 300-unit deposit. All three are final. Together they total 3,881 units.']
 ];
 function detective(){
- const f=Number(lessonState.Evidence??0);
- return `<p>In this alternate case the primary feed was wrong. All timing items from the wider book have posted. Vault shows 38.85 TKN. The custodian counts 38.81 TKN. The difference is 0.04 TKN, or four base units. Read the evidence in base units. There are no other movements.</p>
- ${choices('Evidence',evidenceSet.map(([name],i)=>[i,name]),f)}
- <div class="case-paper"><small>Case 17 · Exhibit ${String.fromCharCode(65+f)}</small><h3>${evidenceSet[f][1]}</h3><p>${evidenceSet[f][2]}</p></div>
- <p><b>How many base units did the network actually charge?</b></p>
- <div class="small-tools"><input id="actual-case" type="number" step="1" inputmode="numeric" min="0" max="5000" placeholder="Whole units" aria-label="Actual network fee in units">
+ const f=Number(lessonState.Evidence??2);
+ return `${choices('Evidence',evidenceSet.map(([name],i)=>[i,name]),f)}
+ <div class="case-paper" aria-live="polite"><small>Case 17 · Exhibit ${String.fromCharCode(65+f)}</small><h3>${evidenceSet[f][1]}</h3><p>${evidenceSet[f][2]}</p></div>`;
+}
+function feeQuestion(){
+ return `<p><label for="actual-case"><b>How many base units did the network actually charge?</b></label></p>
+ <div class="small-tools"><input id="actual-case" type="number" step="1" inputmode="numeric" min="0" max="5000" placeholder="Whole units">
  <button class="btn primary small" data-act="verify-fee">Check amount</button><button class="text" data-act="reveal-fee">Explain</button></div>
  <div id="case-feedback" aria-live="polite"></div>`;
 }
+document.addEventListener('input',e=>{
+ if(e.target.id==='actual-case')$('#case-feedback').replaceChildren();
+});
 function solveFee(reveal){
- const input=$('#actual-case'),ok=/^\d+$/.test(input.value)&&BigInt(input.value)===19n;
+ const input=$('#actual-case'),answer=/^\d+$/.test(input.value)?BigInt(input.value):null;
+ const ok=answer===19n;
  if(reveal)input.value='19';
+ const hint=answer===4n?'Four units is the shortfall. Find the full fee on the receipt.':
+  answer===15n?'The journal recorded 15 units. Use the independent receipt to check that figure.':
+  answer===25n?'The 25 units were the maximum fee Cedar authorized. Check how much the network kept.':
+  'Look at the Receipt. The network kept whatever did not go to the recipient or come back as change.';
  $('#case-feedback').innerHTML=ok||reveal?
- '<div class="answer pass"><b>'+(ok?'Correct. ':'')+'5,000 − 2,000 − 2,981 = 19.</b> The network charged 0.19 TKN. That is 4 base units more than recorded. The correct refund was 6 units. Cedar received 10.</div>':
- '<div class="answer flag">Start with the receipt. Subtract the recipient’s payment and the change from the input. The shortfall is the difference between two fees.</div>';
+ '<div class="answer pass"><b>'+(ok?'Correct. ':'')+'5,000 − 2,000 − 2,981 = 19.</b> The network charged 19 units (0.19 TKN). The journal recorded 15. That explains all 4 missing units.</div>':
+ '<div class="answer flag">'+hint+' Subtract the payment and the change from the 5,000-unit input.</div>';
 }
+const recoveryPaths=[['direct','Funds available'],['claim','Already spent'],['collect','Collect later'],['write','Write off'],['recover','After write-off']];
+const recoveryAccounts={Vault:'Vault',Cedar:'We owe Cedar',Others:'We owe others',Claim:'Cedar owes us',Loss:'Loss',Income:'Recovery income'};
 function recovery(state,collect){
  const spent=state!=='direct',late=['collect','recover'].includes(state),written=['write','recover'].includes(state);
  const ac={Vault:3885n,Cedar:2985n,Others:900n,Claim:0n,Loss:0n,Income:0n};
@@ -3201,53 +3286,71 @@ function recovery(state,collect){
    if(v<=0n)throw Error('Adjustment amount');
    ac[dr]+=normal[dr]==='DR'?v:-v;ac[cr]+=normal[cr]==='CR'?v:-v;
    if(ac.Cedar<0n||ac.Claim<0n||ac.Others<0n||ac.Vault+ac.Claim+ac.Loss!==ac.Cedar+ac.Others+ac.Income)throw Error('Adjustment invariant');
-   rows.push([id,desc,dr,cr,fmt(v),fmt(ac.Cedar)]);
+   rows.push([id,desc,recoveryAccounts[dr],recoveryAccounts[cr],fmt(v),fmt(ac.Cedar)]);
  }
- if(spent)post('K1','Internal transfer','Cedar','Others',2985n);
- post('K2',spent?'Recognize claim':'Direct correction',spent?'Claim':'Cedar','Vault',4n);
- if(written)post('K3','Write off','Loss','Claim',4n);
+ if(spent)post('K1','Cedar pays another customer','Cedar','Others',2985n);
+ post('K2',spent?'Record a receivable':'Correct the refund',spent?'Claim':'Cedar','Vault',4n);
+ if(written)post('K3','Write off the receivable','Loss','Claim',4n);
  if(late){
-   post('K4','From another wallet','Others','Cedar',100n);
+   post('K4','Another customer pays Cedar','Others','Cedar',100n);
    if(collect>4n||collect>ac.Cedar||collect<0n)throw Error('Recovery limit');
-   if(collect>0n)post('K5',written?'Later recovery':'Collect claim','Cedar',written?'Income':'Claim',collect);
+   if(collect>0n)post('K5',written?'Recover after write-off':'Collect from Cedar','Cedar',written?'Income':'Claim',collect);
  }
  return {rows,ac,spent,late,written};
 }
 function recoveryResult(){
  const state=lessonState.Correction??'direct',collect=lessonState.collectAmt??2n;
- const {rows,ac,spent,late,written}=recovery(state,collect);
- const gap=ac.Vault-ac.Cedar-ac.Others;
+ const {rows,ac,late}=recovery(state,collect);
+ const owed=ac.Cedar+ac.Others,gap=ac.Vault-owed;
  const result={
- direct:'With the funds available and explicit authority, debit Cedar’s claim and reduce Vault. Preserve the original fee evidence beside the correction. No external payment is needed.',
- claim:'Cedar already paid another customer. A collectible claim of 4 is a separate asset. It cannot back the other customer’s balance. Escalate the custody coverage deficit immediately.',
- collect:'After a later internal transfer funds Cedar’s wallet, an authorized collection reduces both the customer liability and the recovery claim. Each installment needs a unique instruction and a check of the remaining debt.',
- write:'Only after review of collectibility and approval, debit Loss and credit Claim. This example assumes no prior allowance. The loss does not replenish the Vault. Writing off a claim is distinct from forgiving a debt.',
- recover:'Assume the legal claim survives and later collection is separately authorized. Credit recovery income for any payment. The written-off Claim stays zero. Preserve the original Loss and prevent duplicate recovery across all paths.'
+ direct:'Cedar still has the funds. With approval, reduce what we owe Cedar by 4 units, from 2,985 to 2,981. Reduce Vault by the same 4 to match the receipt. No additional tokens move.',
+ claim:'Cedar transferred all 2,985 units to another customer. We still owe customers 3,885 in total. The approved 4-unit receivable records what Cedar owes us. It adds no tokens to Vault.',
+ collect:'Another customer transfers 100 units to Cedar. Each unit we are authorized to collect reduces both what we owe Cedar and what Cedar owes us. Check the remaining debt and use a unique instruction for each collection.',
+ write:'After reviewing collectibility and obtaining approval, record a 4-unit loss and reduce the receivable to zero. This assumes no prior allowance. A write-off leaves Vault unchanged and does not by itself forgive the debt.',
+ recover:'Assume the right to collect survives the write-off. Another customer transfers 100 units to Cedar. Record any separately authorized collection as recovery income. The receivable stays at zero and the original loss stays on record.'
  };
- return `${scrollTable(['Entry','Event','Debit','Credit','Units','Cedar after'],rows,'Alternate recovery entries')}
- ${metrics([['Vault',fmt(ac.Vault)],['Cedar',fmt(ac.Cedar)],['Other customers',fmt(ac.Others)],['Coverage gap',signed(gap),gap<0n?'risk':'highlight']])}
- ${metrics([['Claim',fmt(ac.Claim)],['Loss',fmt(ac.Loss)],['Recovery income',fmt(ac.Income)],['Net loss',fmt(ac.Loss-ac.Income)]])}
- <p>${result[state]}</p>
+ return `<p>${result[state]}</p>
+ ${scrollTable(['Entry','Event','Debit','Credit','Units','Cedar’s balance'],rows,'Alternate recovery entries','recovery-entries')}
+ ${metrics([['Vault',fmt(ac.Vault)],[recoveryAccounts.Cedar,fmt(ac.Cedar)],[recoveryAccounts.Others,fmt(ac.Others)],['Coverage gap',signed(gap),gap<0n?'risk':'highlight']])}
+ ${metrics([[recoveryAccounts.Claim,fmt(ac.Claim)],['Loss',fmt(ac.Loss)],['Recovery income',fmt(ac.Income)],['Net loss',fmt(ac.Loss-ac.Income)]])}
+ ${late?'<p class="fine">We collected '+fmt(collect)+' of the original 4 units. The uncollected amount is '+tok(4n-collect)+'. Track that limit across all paths to prevent double collection.</p>':''}
+ ${formula('Coverage gap = Vault − total owed to customers<br>'+fmt(ac.Vault)+' − '+fmt(owed)+' = <b>'+signed(gap)+'</b>')}
+ ${gap<0n?note('The journal balances, but Vault is short.','The firm needs '+fmt(-gap)+' more base '+(gap===-1n?'unit':'units')+' to cover customer balances. Escalate the shortfall immediately and track any additional funding separately.','warn'):'<div class="answer pass">Vault covers all customer balances in this example. Recheck the independent inventory at the same cutoff.</div>'}
+ <details><summary>Check the accounting equation</summary>
  ${formula('Assets + loss = liabilities + income<br>'+fmt(ac.Vault)+' + '+fmt(ac.Claim)+' + '+fmt(ac.Loss)+' = '+fmt(ac.Cedar)+' + '+fmt(ac.Others)+' + '+fmt(ac.Income))}
- ${gap<0n?note('Accounting balances, but assets are short.','Coverage here is Vault minus total customer liabilities. The custodian needs '+fmt(-gap)+' more base '+(gap===-1n?'unit':'units')+' to cover customers at this point. These isolated snapshots exclude any treasury replenishment. Escalate promptly and track actual funding separately.','warn'):'<div class="answer pass">On this simplified book, controlled units cover all customer liabilities. Recheck the independent inventory at the same cutoff.</div>'}
- ${late?'<p class="fine">Uncollected amount on the original 0.04 TKN claim is '+tok(4n-collect)+'. This limits total recovery even if the accounting carrying amount changes.</p>':''}`;
+ <p>The assets include both Vault and the recorded receivable. Only the units in Vault can cover customer balances here.</p></details>`;
 }
 function recoveryLab(){
  const state=lessonState.Correction||'direct',late=state==='collect'||state==='recover';
- return `<p>Compare independent paths. Assume the evidence has been verified and the stated authorities exist. Start each path with 2,985 booked to Cedar and 900 owed to others. Values are TKN base units. USD fees stay unchanged.</p>
- ${choices('Correction',[['direct','Funds available'],['claim','Already spent'],['collect','Collect later'],['write','Write off'],['recover','After write-off']],state)}
- ${late?slider('collectAmt','Authorized collection',0n,4n,1n,2n,()=>$('#recovery-result').innerHTML=recoveryResult())+presets('collectAmt',[['None',0],['Half',2],['Full',4]]):''}
+ const updateCollection=()=>{
+   const host=$('#recovery-result'),open=host.querySelector('details').open;
+   host.innerHTML=recoveryResult();
+   host.querySelector('details').open=open;
+ };
+ return `${choices('Correction',recoveryPaths,state)}
+ ${late?slider('collectAmt','Authorized collection',0n,4n,1n,2n,updateCollection)+presets('collectAmt',[['None',0],['Half',2],['Full',4]]):''}
  <div id="recovery-result" aria-live="polite">${recoveryResult()}</div>`;
 }
 function shortfallChapter(){
- return lab('Investigation · Case 17','Can you find the missing units?',widget('casefile',detective))+
- section('Reconstruct the receipt',`<p>Trace the input to the recipient and the firm’s change address. Compare the authenticated evidence with the amount that actually posted. In this branch, the import used an interim fee estimate in place of the final fee.</p>
+ return `<p>In <a href="#reconcile/cutoff">Chapter 10</a>, Vault showed 5,600 base units. The custodian had already received 300 and paid out 2,015, including the network fee. The journal had yet to record either movement.</p>
+ ${formula('5,600 + 300 − 2,015 = <b>3,885 units</b>')}
+ <p>That explained the entire gap. Once both entries posted, Vault and the custodian agreed. It was a <b>timing difference</b>.</p>`+
+ lab('Investigation · Case 17','Can you find the missing units?',`
+ <p>Now consider an alternate version of the same payment. Both entries have posted and there are no other movements. Vault shows <b>3,885 units (38.85 TKN)</b>, but the independent count is <b>3,881 (38.81 TKN)</b>. Four units remain unexplained.</p>
+ <p>Use the receipt to calculate the fee. Compare it with the journal, then check the payment order and the inventory.</p>
+ ${widget('casefile',detective)}${printMode?'':feeQuestion()}`)+
+ section('Reconstruct the receipt',`<p>Follow the 5,000 units on the receipt. Subtract what the recipient received and the change that came back to our address. The network kept the remainder.</p>
  ${figure('Payment RCP-008 in the alternate case. The fee is the remainder after accounting for both outputs.',pathDiagram([['5,000','Verified input'],['− 2,000','External recipient'],['− 2,981','Controlled change'],['19','Actual network fee','dark']],'Compute the actual network fee'))}
- ${scrollTable(['Measure','As booked','Verified','Difference'],[['Network fee','15','19','+4'],['Returned to wallet','10','6','−4'],['Vault outflow','2,015','2,019','+4'],['Wider custody','3,885','3,881','−4']],'Evidence comparison','values')}
+ <p><b>The accounting mistake.</b> The importer used an estimate of 15 units in place of the final fee of 19. Of the 25 units set aside, Cedar should have received 25 − 19 = 6 back. The journal credited 10, an excess of 4.</p>
+ ${scrollTable(['Measure','As booked','Verified','Difference'],[['Network fee','15','19','+4'],['Refund to Cedar','10','6','−4'],['Vault outflow','2,015','2,019','+4'],['Total in custody','3,885','3,881','−4']],'Evidence comparison','values')}
+ <p><b>The shortfall.</b> The custodian holds 2,981 units of change, 600 restricted units and the 300-unit deposit. That makes 3,881 units against 3,885 owed to customers. The 4-unit difference is 0.04 TKN.</p>
  <p>Preserve the original payment. Check the case, fee agreement, recipient, network evidence and availability before authorizing any debit. If the firm bears the shortfall, debit a firm expense and credit Vault, then address the funding gap. A shortfall alone never proves a customer debt.</p>`)+
- lab('Correction workshop · illustrative policies','Can a balanced book still be short?',widget('recovery',recoveryLab))+
+ lab('Correction workshop · illustrative policies','Can a balanced book still be short?',`
+ <p>Each path starts with 2,985 units owed to Cedar and 900 owed to others (600 + 300). Assume the evidence and authority for each action have been verified. All amounts are TKN base units. USD fees stay unchanged.</p>
+ <p><b>We owe Cedar</b> shows Cedar’s balance, a liability for the firm. <b>Cedar owes us</b> shows our receivable, the amount we expect to collect from Cedar. It is an asset, but only tokens in Vault can cover withdrawals here.</p>
+ ${widget('recovery',recoveryLab)}`)+
  section('Close the investigation',`${points([
-  ['Prevent a second correction','Key the first correction by the case and original payment. Use one lock across competing paths. K2 represents one choice. It can debit Cedar or establish a supported claim, never both.'],
+  ['Prevent a second correction','Link the correction to the case and original payment. Use one lock across competing paths. Choose just one K2 entry. Either reduce what we owe Cedar or record an authorized receivable from Cedar.'],
   ['Record the evidence','Match the correcting entry to ENT-060 and retain the independent receipt, approver, affected account and amount. Record a new effective date. Keep original units and valuation evidence so a reviewer can reconstruct the difference.'],
   ['Prove the remedy','Rebuild all affected balances. Compare confirmed inventory, customer coverage and outstanding claims independently. A closed journal exception can leave an open funding or legal issue.'],
   ['Fix the cause','Quarantine the faulty importer. Require confirmed fees from authenticated receipts, reconcile all similarly processed payments and add a test where estimated and paid fees differ.']
@@ -3396,6 +3499,7 @@ const queryHelp=[
 function queryView(db,i){
  const outputs=queryOutputs(db);
  return `<div class="reference query-view"><h3>Four questions for these rows</h3>
+ ${i===last('send')?'<p><b>Original settlement · OUT 15.</b> These rows include the 10-unit refund. Mistakes selected in the reconciliation exercise affect a separate copy.</p>':''}
  <p>The book calculates the results below from the selected snapshot. Open the SQL to see how to reproduce each result in SQLite. The browser uses integer arithmetic and does not run a database.</p>
  ${queries.map(([title,sql],k)=>{
    const rows=outputs[k], [cols,why]=queryHelp[k];
@@ -3407,11 +3511,16 @@ function queryView(db,i){
  <details><summary>Full schema, inserts and checks for these rows</summary><pre tabindex="0"><code>${esc(sqlScript(i))}</code></pre></details></div>`;
 }
 function sqlPanel(){
- return `<p>Inspect the six table definitions, settled rows and four reconciliation queries. Every step has its own results. The reference queries use SQLite 3.37 or later and the small example values fit signed 64-bit integers.</p>
- <div class="buttons" style="margin:18px 0"><button class="btn primary" data-act="sql-close">${icon('table')} Explore query results</button><button class="text" data-act="proof">All data checks</button></div>
- <p>At the ordinary close, expect no foreign key or entry exceptions, six zero ledger differences and 2,985 available base units (29.85 TKN). The payment query returns 2,015 paid from Vault and 10 restored. Before settlement the payment query is empty.</p>
+ const close=states[last('send')];
+ return `<p>These four queries use the <b>original, unmodified ledger at OUT 15</b>. The mistakes above affect only the exercise copy. Even in the “Missing credit” exercise, the original settlement still includes the 10-unit refund.</p>
+ <div class="buttons" style="margin:18px 0"><button class="btn primary" data-act="sql-close">${icon('table')} Explore clean close results</button><button class="text" data-act="proof">All data checks</button></div>
+ <p>Expect no foreign key or entry exceptions, six zero account differences and 2,985 available base units (29.85 TKN). The payment query shows 2,015 paid from Vault and 10 returned to Customer. Before settlement that query is empty.</p>
+ <details class="refund-entry"><summary>Find the refund in the original journal</summary>
+ ${journal(close,[findRow(close,'entries','ENT-060')])}
+ <p>Follow posting <b>${refundId}</b>. Its 10 units complete the settlement because 2,015 + 10 = 2,025. The first query checks whether the entry balances. The last query shows how much of that credit went to Customer.</p>
+ <p>Without that line, the first query would flag a difference of 10. With the line misrouted to Restricted, the entry would still balance, but the last query would show zero returned to Customer.</p></details>
  <div class="reference">${[['Six-table teaching schema',ddl],...queries].map(([title,q])=>`<details><summary>${title}</summary><pre tabindex="0"><code>${esc(q)}</code></pre></details>`).join('')}</div>
- <p class="fine">The queries check the sampled book. They cannot verify the underlying external receipts, independently prove review holds or enforce a posting protocol for future writes. The six tables omit identity, custody, case and approval stores.</p>`;
+ <p class="fine">The six tables and queries use SQLite 3.37 or later. All example amounts fit signed 64-bit integers. The queries cannot authenticate receipts, independently prove review holds or enforce rules for future writes. Identity, custody, case and approval records live outside these tables.</p>`;
 }
 
 
@@ -3506,7 +3615,7 @@ function handleAction(name,btn){
  case 'hold-defaults':delete lessonState.request;delete lessonState.reviewSize;delete lessonState.Hold;updateLab('holds');break;
  case 'replay':replay(val);break;
  case 'incident':lessonState['incident'+(lessonState.Incident??0)]=Number(val);updateLab('incident');break;
- case 'timing-reset':case 'timing-answer':chosenTiming.clear();if(name==='timing-answer'){chosenTiming.add(0);chosenTiming.add(1)}updateLab('cutoff');break;
+ case 'timing-reset':case 'timing-answer':setTimingSolution(name==='timing-answer');break;
  case 'verify-fee':case 'reveal-fee':solveFee(name==='reveal-fee');break;
  case 'sql-close':openInspector('send',paths.send.length,'query',true);break;
  case 'exam-answer':if(examAt===exam.length){
@@ -3629,7 +3738,7 @@ function structuredView(i,n,path){
  }).join('')}</div>`;
 }
 function testLayers(db,expected){
- const accounting=verify(db,null,true),instructions=verify(db).filter(s=>!accounting.includes(s));
+ const errors=verify(db),accounting=verify(db,null,true),instructions=errors.filter(s=>!accounting.includes(s));
  const diffs=[];
  for(const t of tables){
    const ids=new Set([...db[t],...expected[t]].map(r=>r.id));
@@ -3639,6 +3748,9 @@ function testLayers(db,expected){
      for(const key of fields[t])if(live[key]!==prior[key])diffs.push([t+' · '+id,key,fmt(prior[key]),fmt(live[key])]);
    }
  }
+ return {accounting,instructions,diffs,errors,ok:!errors.length&&!diffs.length};
+}
+function layerReport({accounting,instructions,diffs}){
  const checks=[['Bookkeeping',accounting],['Posting rules',instructions],['Original rows',diffs]];
  return `<div class="check-layers">${checks.map(([name,errors])=>`<div><span>${name}</span>${badge(errors.length?'orange':'green',errors.length?'Review':'Pass')}</div>`).join('')}</div>
  ${diffs.length?scrollTable(['Row','Field','Original','Test copy'],diffs,'Fields changed in the test copy','values'):''}
@@ -3800,9 +3912,9 @@ function recoveryView(i){
    <p>Confirm ownership, finality and the correct accounting treatment. Use an approved new entry if necessary. Restoring an older database would leave the external movement in place.</p>
    <button class="btn secondary small" data-act="compare-extra">Compare the statement ${icon('next',16)}</button>`;
  }else if(fault==='journal'&&db.postings.length){
-   const removed=copy.postings.pop();
+   const removed=copy.postings.pop(),checks=testLayers(copy,db);
    action=`<h3>Posting ${removed.id} disappeared</h3><p>We removed a single line from a private copy. The entry header remains. Rebuilding a wallet from that incomplete journal would spread the damage.</p>
-   ${testLayers(copy,db)}<div class="answer flag"><b>Quarantine this copy.</b> ${verify(copy).slice(0,3).join(' · ')}</div>
+   ${layerReport(checks)}<div class="answer flag"><b>Quarantine this copy.</b> ${checks.errors.slice(0,3).join(' · ')}</div>
    <p>Preserve the broken copy. Identify a trusted checkpoint and a complete transaction log, then rehearse a restore in isolation. A missing committed row calls for reconstruction from evidence. An incorrect original entry needs a separately approved correction.</p>
    <button class="btn secondary small" data-act="desk" data-tab="restore">Start a restore drill ${icon('next',16)}</button>`;
  }else{
@@ -3810,7 +3922,7 @@ function recoveryView(i){
    const rederived=rebuild(copy).find(r=>r.id==='ACC-220').derived;
    if(inspect.repaired)copy.wallets[0].booked=rederived;
    action=`<h3>A wallet is one unit too high</h3><p>The test copy started with ${fmt(rederived+1n)} booked. The postings still yield ${fmt(rederived)}. Check the journal and live holds before replacing a cached value.</p>
-   ${testLayers(copy,db)}
+   ${layerReport(testLayers(copy,db))}
    ${inspect.repaired?`<div class="answer pass"><b>Projection rebuilt.</b> Booked is ${fmt(copy.wallets[0].booked)} and available is ${fmt(available(copy.wallets[0]))}. No new financial event was recorded.</div>`:`<button class="btn primary small" data-act="repair">Rebuild from postings</button>`}
    <p class="fine">In production, use a consistent cutoff and a locked or versioned update. Reapply later committed changes before making the rebuilt view live.</p>`;
  }
@@ -4747,32 +4859,28 @@ const paperLabs={
  ],'Replay outcomes')}`,
  incident:()=>studyAnswers(incidents),
  wire:()=>wireLab()+bankPhases.slice(0,3).map(([k,why])=>`<p><b>${k}.</b> ${why}</p>`).join(''),
- rebuild:()=>`<p>Rebuild the accounts at OUT 15 from every debit and credit. Amounts below are TKN base units or USD cents.</p>
+ rebuild:()=>`<h3>Four more mistakes to check</h3>
+ ${faultComparison(Object.keys(faults).filter(id=>id!=='clean'&&!refundFaults.includes(id)),'Other mistakes at settlement')}
+ <div class="original-settlement"><h3>Rebuild the original settlement</h3>
+ <p>These totals use the unmodified postings at OUT 15. Each difference is the stored total minus the rebuilt balance. Amounts are TKN base units or USD cents.</p>
  ${scrollTable(['Account','Unit','Debits','Credits','Rebuilt','Stored','Difference'],rebuild(states[last('send')]).map(r=>[r.id+' · '+r.name,r.asset==='USD'?'cents':'units',fmt(r.dr),fmt(r.cr),fmt(r.derived),fmt(r.total),signed(r.total-r.derived)]),'Settlement totals')}
- <h3>Test the close</h3>${scrollTable(['Deliberate error','What it reveals'],Object.values(faults).slice(1),'Reconciliation exercises','fault-rows')}`,
- cutoff:()=>`<p>At OUT 12, the wider book includes 600 restricted units for another customer. Vault is 5,600. The provider reports 2,985 of retained change, 600 under restriction and 300 newly received. RCP-008 consumed a 5,000 input. Its 2,985 retained output leaves 2,015 of net outflow, including the 15 fee.</p>
- ${scrollTable(['Reference','Observation','Adjustment','Reason'],timing.map(([ref,name,v,ok,why])=>[ref,name,ok?signed(v):'0',why]),'Timing items')}
+ </div>`,
+ cutoff:()=>`${cutoffContext()}
+ <p>Count each holding once. The custodian reports 2,985 of retained change, 600 under restriction and 300 newly received. Receipt RCP-008 used 5,000 units and returned 2,985 as change, so 2,015 left custody.</p>
+ ${scrollTable(['Reference','Observation','Adjustment','Reason'],timing.map(([ref,name,v,ok,why])=>[ref,name,ok?signed(v):'0',why]),'Timing items','timing-rows')}
  ${formula('5,600 + 300 − 2,015 = <b>3,885 controlled units.</b>')}
- <p>The initial gap was −1,715. The unexplained amount is zero. Remove each adjustment once it posts.</p>`,
- casefile:()=>`<p>In this alternate case, the primary feed was wrong. All timing items have posted. Vault shows 3,885 and a fresh count shows 3,881. There are no other movements.</p>
- ${scrollTable(['Exhibit','Evidence'],evidenceSet.map(([,name,body])=>[name,body]),'Evidence for the missing units')}`,
+ <p>${timingSolution()}</p>`,
+ casefile:()=>scrollTable(['Exhibit','Evidence'],evidenceSet.map(([,name,body])=>[name,body]),'Evidence for the missing units'),
  recovery:()=>{
-   const alternatives=[['direct','Funds available'],['claim','Already spent'],['collect','Collect later'],['write','Write off'],['recover','After write-off']];
-   return `<p>Compare these independent outcomes. Begin with 2,985 owed to Cedar and 900 to others. Assume separate authorization for each correction or collection. The two later collections show 2 of 4 recovered.</p>
-   ${scrollTable(['Entry','Event','Debit','Credit','Units'],[
-    ['K1','Cedar spends the balance','Cedar','Others','2,985'],
-    ['K2','Correct if available','Cedar','Vault','4'],
-    ['K2','Or recognize a collectible claim','Claim','Vault','4'],
-    ['K3','Write off uncollectible debt','Loss','Claim','4'],
-    ['K4','Receive an internal payment','Others','Cedar','100'],
-    ['K5','Collect against a live claim','Cedar','Claim','2'],
-    ['K5','Or recover after write-off','Cedar','Income','2']
-   ],'Alternative correcting entries')}
-   ${scrollTable(['Path','Entries','Cedar','Claim','Loss','Income','Coverage gap'],alternatives.map(([id,title])=>{
-    const {ac,rows}=recovery(id,2n);
+   const alternatives=recoveryPaths.map(([id,title])=>({title,...recovery(id,2n)}));
+   const entries=new Map();
+   for(const {rows} of alternatives)for(const row of rows)entries.set(row[1],row.slice(0,5));
+   return `<p>Choose one K2 entry per path. Use K5 only for an approved collection. Both collection examples recover 2 of the 4 units.</p>
+   ${scrollTable(['Entry','Event','Debit','Credit','Units'],[...entries.values()].sort((a,b)=>a[0].localeCompare(b[0])),'Alternative correcting entries')}
+   ${scrollTable(['Path','Entries',recoveryAccounts.Cedar,recoveryAccounts.Claim,'Loss','Income','Coverage gap'],alternatives.map(({title,ac,rows})=>{
     return [title,rows.map(r=>r[0]).join(', '),fmt(ac.Cedar),fmt(ac.Claim),fmt(ac.Loss),fmt(ac.Income),signed(ac.Vault-ac.Cedar-ac.Others)];
    }),'Coverage after each alternative')}
-   <p>After K2, Vault is 3,881. A negative gap means the firm needs additional real assets to cover its customers. Escalate immediately. A receivable or a loss entry cannot fund the deficit. Later recovery assumes a surviving legal right to collect.</p>`;
+   <p>After K2, Vault is 3,881. Subtract all customer balances from Vault to find the coverage gap. A negative gap needs immediate attention and additional funding. A write-off reduces the recorded receivable to zero. Later recovery assumes the right to collect survives.</p>`;
  }
 };
 function printBook(){
