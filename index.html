@@ -856,6 +856,10 @@ del{color:var(--danger)}
 .entry{overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--card);margin:14px 0}
 .entry>.bar-title{background:var(--ink);color:var(--card);padding:11px 17px;font:500 13px/1.4 var(--mono);gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
 .entry>.bar-title b{font-weight:500}
+@media screen and (max-width:680px){
+ .entry>.bar-title{row-gap:4px}
+ .entry-ids{order:1;flex-basis:100%}
+}
 .sides{display:grid;grid-template-columns:1fr 1fr}
 .sides>div{padding:12px 16px;min-width:0}
 .sides>div+div{border-left:1px solid var(--line)}
@@ -2444,7 +2448,10 @@ function journal(db,entries=db.entries){
  return `<div class="journal">${entries.map(e=>{
    const legs=legsFor(db,e.id),asset=legs[0].asset;
    const side=code=>legs.filter(l=>l.side===code).map(l=>`<div class="jl"><span>${labels[l.account_id]}<span class="posting-id">${l.account_id} · ${l.id}</span></span><b>${asset==='USD'?usd(l.amount):tok(l.amount)}<span class="leg-unit">${fmt(l.amount)} ${asset==='USD'?'cents':'base units'}</span></b></div>`).join('');
-   return `<div class="entry"><div class="bar-title"><b>${e.event} · ${e.id}</b><span>${asset==='USD'?'USD':'TKN · '+legs[0].price_id}</span></div>
+   return `<div class="entry"><div class="bar-title">
+    <b>${e.event}</b><span class="entry-ids">Entry ${e.id} · Batch ${e.batch}</span>
+    <span>${asset==='USD'?'USD':'TKN · '+legs[0].price_id}</span>
+   </div>
     <div class="sides"><div><small>Debit</small>${side('DR')}</div><div><small>Credit</small>${side('CR')}</div></div></div>`;
  }).join('')}</div>`;
 }
