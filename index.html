@@ -812,8 +812,10 @@ dialog.search .panel-body{padding-top:0}
 .sender{color:var(--sub);font-size:13px;font-weight:580;line-height:1.3}
 .step-card h3{margin:18px 0 9px;font-size:27px}
 .step-card p,.snapshot-note p{font-size:calc(var(--copy) - 2px);line-height:1.52;overflow-wrap:anywhere}
-.balance-grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin:12px 0 0}
-.balance-grid>div{display:flex;flex-direction:column;align-items:flex-start;min-height:79px;border-bottom:1px solid var(--line);padding:11px 4px}
+.balance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin:12px 0 0}
+.balance-grid>div{display:flex;flex-direction:column;align-items:flex-start;min-height:68px;border-bottom:1px solid var(--line);padding:8px}
+.balance-grid>div:nth-child(-n+2){background:var(--pale)}
+.balance-grid .waiting{grid-column:1/-1;margin:0;padding:10px 12px;font-size:14px;color:var(--warning);background:var(--warning-soft)}
 .balance-grid span{font-size:13px;line-height:1.3;color:var(--sub)}
 .balance-grid strong{font-size:clamp(16px,1.6vw,19px);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 .balance-grid .changed strong{text-decoration:underline;text-decoration-color:var(--green);text-underline-offset:3px}
@@ -894,8 +896,8 @@ del{color:var(--danger)}
  
  
  
- .balance-grid{grid-template-columns:repeat(2,1fr)}.balance-grid>div{min-height:54px;position:relative;padding:7px}
- .balance-grid .changed small{position:absolute;right:6px;top:9px;font-size:10px}
+ .balance-grid>div{min-height:60px;padding:7px 4px}
+ .balance-grid .changed small{font-size:10px;margin-top:2px}
  .balance-grid strong{font-size:17px}.balance-grid span{font-size:12px}.balance-grid .spend{padding-left:7px}
  .trace-foot{font-size:12px}.step-card{padding:14px}
  .step-card .buttons{justify-content:space-between}.step-card .buttons .btn{font-size:13px}
@@ -1004,6 +1006,10 @@ details+details{margin-top:0}
 .hint{margin-top:16px;color:var(--sub);font-size:15px}
 .answer{padding:16px 20px;margin-top:18px;border-radius:6px;font-size:16px;line-height:1.5}
 .answer p{color:inherit;margin-top:6px}
+.answer.correction{padding:0;overflow:hidden}
+.answer.correction>div{padding:13px 17px}
+.answer.correction>div:first-child{background:var(--danger-soft);color:var(--danger)}
+.answer.correction .pass b{display:inline-block;margin-bottom:4px}
 .waypoint{display:grid;grid-template-columns:auto 1fr;column-gap:16px}
 .waypoint>i{grid-row:span 2;font:500 13px var(--mono);border:1px solid var(--line);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;background:var(--card)}
 .waypoint+ .waypoint{margin-top:24px}
@@ -1038,6 +1044,7 @@ details+details{margin-top:0}
 .map-release:before{width:100%}
 .map-release span{position:absolute;bottom:calc(50% + 24px);font-size:13px;text-align:center}
 .map-fork b,.map-release b{display:grid;place-items:center;background:var(--accent);color:white;width:36px;height:36px;border-radius:50%;z-index:1;font:500 14px var(--mono)}
+.map-fork b{width:auto;padding:0 8px;border-radius:6px;white-space:nowrap;font-size:12px}
 @media(max-width:640px){
  .split-map{grid-template-columns:1fr 1fr;grid-template-rows:auto 55px auto 70px auto;padding:12px;gap:0 8px}
  .split-map>div:first-child{grid-column:1/3;grid-row:1}.map-fork{grid-row:2;grid-column:1/3}
@@ -1059,7 +1066,64 @@ details+details{margin-top:0}
 .weights strong{font-variant-numeric:tabular-nums;font-size:21px;letter-spacing:-.04em}
 .weights span{font-size:14px}.weight-note{text-align:center;margin-top:8px}
 .overview{margin:20px 0 24px}
-.chart td:last-child{min-width:240px}
+.chart td:last-child{min-width:220px}
+.closings :is(th,td){padding-inline:9px}
+.closings tbody td:nth-child(4){color:var(--green);font-weight:650}
+.er-copy .metrics strong{font-size:clamp(16px,1.9vw,21px);overflow-wrap:anywhere}
+.er-copy .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.er-copy .metrics>div{padding-right:4px}
+.side-guide tbody td:last-child,.worked-entry tbody td:last-child,.first-deposit tbody td:last-child{font-weight:600}
+.checkpoints tbody td:nth-child(4){background:var(--mint);color:var(--green);font-weight:650}
+.jl .leg-unit,.jl .posting-id{display:block;color:var(--sub);font:500 12px/1.4 var(--mono);margin-top:3px}
+.jl b{text-align:right}
+.jl .posting-id{white-space:normal}
+.weight-note .tag{white-space:normal}
+@media screen and (max-width:700px){
+ .jl b{text-align:left}
+ .jl .leg-unit,.jl .posting-id{font-size:11px}
+}
+/* Keep each row together with its labels on phones and narrow tablets. */
+@media screen and (max-width:840px){
+ .stack table,.stack tbody{display:block}
+ .stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .stack tbody tr{display:grid;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--line);padding:12px 14px;gap:8px 12px}
+ .stack tbody tr:last-child{border-bottom:0}
+ .stack tbody :is(th,td){width:auto;min-width:0;border:0;white-space:normal;padding:0;text-align:left;overflow-wrap:anywhere}
+ .stack tbody th{grid-column:1/-1;font-size:16px}
+ .stack tbody td:before{content:attr(data-label);display:block;font:500 11px/1.4 var(--mono);color:var(--sub);text-transform:uppercase;margin-bottom:2px}
+ .stack.values tbody tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 5px}
+ .stack.values tbody td{font-size:15px}
+ .stack.values tbody a{display:inline-block;padding:4px 0}
+ .stack:is(.checkpoints,.closings) tbody th:after{content:'TKN';float:right;color:var(--sub);font:500 11px/1.5 var(--mono);padding-top:4px}
+ .er-copy .stack tbody tr td:last-child{min-width:0}
+ .stack:is(.gas-entries,.schema,.entry-lines,.compare-endings) tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stack:is(.gas-entries,.schema,.compare-endings) tbody td:last-child,.stack.entry-lines td:first-of-type{grid-column:1/-1}
+ .stack.gas-entries tbody td:nth-child(3){grid-column:1/-1;grid-row:3}
+ .stack.schema td:nth-child(2){grid-column:2;grid-row:1}
+ .stack.schema tbody th{grid-column:1;grid-row:1}
+ .stack.schema td:nth-child(3){grid-column:1/-1}
+ .stack.schema th code,.stack.schema .num{white-space:normal}
+ .stack.posting-trail tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stack.posting-trail td:nth-child(3){grid-column:2/-1;grid-row:2}
+ .stack.posting-trail td:last-child{grid-column:1/-1}
+ .stack.values td:before{font-size:10px}
+ .stack.checkpoints tbody td:nth-child(4){background:transparent}
+ .stack.checkpoints td:nth-child(4):before{color:var(--green)}
+ .chart.stack tbody tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .chart.stack tbody td:last-child{grid-column:1/-1;min-width:0}
+ .stack.worked-entry tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stack.worked-entry td:last-child{grid-column:1/-1}
+}
+@media screen and (max-width:520px){
+ .er-copy .metrics{grid-template-columns:1fr}
+ .er-copy .metrics>div{flex-direction:row;align-items:baseline;justify-content:space-between;padding:8px 0}
+ .er-copy .metrics strong{text-align:right}
+ .replay-log :is(td,th){padding:8px 6px}
+}
+@media screen and (max-width:360px){
+ .stack.values tbody tr{padding-inline:9px}
+ .stack.checkpoints td:before{font-size:9px}
+}
 .er{position:relative;display:grid;grid-template-columns:26% 26% 26%;column-gap:11%;row-gap:18%;grid-template-rows:30% 30%;height:248px;margin:22px 0 0}
 .er svg{position:absolute;width:100%;height:100%;inset:0}
 .er button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;z-index:1;border:1px solid var(--line);background:var(--pale);border-radius:5px;font:500 16px/1.3 var(--mono)}
@@ -1448,6 +1512,13 @@ details.step-why summary:after{font-size:21px;margin-top:-1px}
 .quantities small{font-variant-numeric:tabular-nums;font-size:14px;color:var(--sub);line-height:1.3}
 @media(max-width:790px){.metrics.quantities{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.quantities>div{padding-left:7px;padding-right:4px}.quantities small{font-size:12px}.quantities strong{font-size:16px}.quantities span{font-size:13px}}
+.overview .quantities{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media screen and (max-width:540px){
+ .overview .quantities{grid-template-columns:1fr}
+ .overview .quantities>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 5px}
+ .overview .quantities>div>span{grid-row:span 2;font-size:15px}
+ .overview .quantities small{text-align:right}
+}
 
 @page{size:A4;margin:13mm 14mm 14mm;@bottom-center{content:"Ledger     /     " counter(page);font:500 8pt "IBM Plex Mono";color:#596985}}
 @media print{
@@ -1574,6 +1645,40 @@ details.step-why summary:after{font-size:21px;margin-top:-1px}
  #paper .print-outbound .sides>div,#paper .print-outbound .entry>.bar-title{padding:3pt 7pt}
  #paper .print-outbound p:has(+.actions){display:none}
  #paper dl dd{margin-bottom:7pt}
+}
+
+@media print{
+ #paper .chart :is(th,td):nth-child(-n+4){white-space:nowrap}
+ #paper .jl :is(.leg-unit,.posting-id){font-size:8pt;line-height:1.25;margin-top:1pt}
+ #paper .jl .posting-id{margin-right:0}
+ #paper .print-architecture :is(.lab,.lesson,.scroll,details){margin-block:6pt}
+ #paper .print-architecture .lab{padding-block:6pt}
+ #paper .print-architecture .dictionary{break-inside:avoid}
+ #paper .print-architecture .dictionary :is(td,th){padding-block:3pt}
+ #paper .print-double-entry .lesson:has(.checkpoints),#paper .print-architecture .lab:has(.widget):not(:has(.dictionary)){break-inside:avoid}
+ #paper .printed-steps table td:last-child{font-variant-numeric:tabular-nums}
+ #paper .print-outbound .chapter-head,#paper .print-inbound .chapter-head{padding-bottom:8pt;margin-bottom:8pt}
+ #paper .print-outbound .lesson:last-of-type{break-inside:avoid}
+ #paper .print-outbound .printed-steps table :is(td,th){padding-block:2.3pt}
+ #paper .print-outbound .printed-steps th:first-child{width:8%}
+ #paper .print-outbound .printed-steps th:nth-child(2){width:23%}
+ #paper .print-outbound .lesson>h2{margin-bottom:5pt}
+ #paper .print-outbound .waypoint+.waypoint{margin-top:5pt}
+ #paper .print-outbound .callout{padding-block:6pt}
+ #paper .print-outbound .flow-list .node{padding:6pt}
+ #paper .print-outbound .lesson .journal{margin-bottom:0}
+ #paper .print-settlement :is(.lesson,.lab,.scroll,.callout,.formula,figure,.meter,.metrics,.legend,.split-map),
+ #paper .print-assets :is(.lesson,.lab,.scroll,.formula,details){margin-block:6pt}
+ #paper :is(.print-assets,.print-settlement) :is(.lab,.formula,.callout){padding-block:6pt}
+ #paper :is(.print-assets,.print-settlement) :is(th,td){padding-block:3pt}
+ #paper .print-settlement .split-map{padding:10pt;gap:6pt 0}
+ #paper .map-fork b{font-size:8pt;padding:0 5pt;height:20pt}
+ #paper .print-settlement :is(.paper-fees,.lesson:last-of-type){break-inside:avoid}
+ #paper .print-assets .lesson{break-inside:avoid}
+ #paper .print-decisions .lesson:has(+.printed-steps){break-inside:avoid}
+ #paper .print-assets .lab-top,#paper .print-settlement .lab-top{margin-bottom:4pt}
+ #paper .print-assets :is(.lab p,.widget p){margin-top:5pt}
+ #paper .print-watch .question h4{margin-block:5pt}
 }
 
 /* Ledger palette and typography. */
@@ -1950,33 +2055,33 @@ function returnFunds(db,from,id,batch,proof){
 }
 scenario('receive','Receive 50.00 TKN',null,['Observer','Transfer desk','Custodian','Reviewer','Journal'],
  'A notification names the fictional network Bay and payment RCP-007. The ledger starts at zero. One TKN contains 100 base units, just as one dollar contains 100 cents.',[
- ['IN 01',0,1,'Notice an arrival','A watch service reports activity. Its notification can arrive late or more than once. Use it to start a lookup.'],
- ['IN 02',1,2,'Read the original receipt','Confirm the network, asset, destination, quantity and movement index against the custodian’s authenticated record. RCP-007 includes more than one recipient.'],
- ['IN 03',1,4,'Identify the recipient','Resolve destination 2 to Cedar’s wallet WAL-017 using a trusted registry. Create TRF-042 for 50.00 TKN. Bay/RCP-007/2 identifies this receipt.',db=>{
+ ['IN 01',0,1,'Notice an arrival','Bay, our fictional network, reports a possible deposit. The alert could arrive late or twice. Check the receipt before recording any tokens.'],
+ ['IN 02',1,2,'Read the original receipt','The custodian’s receipt RCP-007 lists several recipients. Check the network, token, amount and destination. Find the numbered part of the receipt that belongs to Cedar.'],
+ ['IN 03',1,4,'Identify the recipient','Our wallet registry links destination 2 to Cedar’s wallet WAL-017. Open transfer TRF-042 for 50.00 TKN. Bay/RCP-007/2 identifies this part of the receipt.',db=>{
    createTransfer(db,deposit,'in',incoming,'Bay/RCP-007/2');transfer(db,deposit).chain_id='RCP-007';
  }],
- ['IN 04',2,1,'Check finality','The network’s finalized checkpoint includes RCP-007. Match the same receipt again. A pending observation alone would leave the transfer open.'],
+ ['IN 04',2,1,'Check finality','Bay now confirms RCP-007 as final. The custodian holds 50.00 TKN. Our books still show zero until we record the deposit at step 06.'],
  ['IN 05',1,4,'Prepare the price','Read a sample index of $25.00 per TKN. Keep the observation with the proposed posting. No price row exists until commit.'],
- ['IN 06',1,4,'Recognize custody','EVD-001 confirms RCP-007. Store PRC-001 at $25.00 per TKN (2,500 cents). ENT-010 debits Vault and credits Clearing for 50.00 TKN. Cedar cannot spend the deposit yet.',db=>{
+ ['IN 06',1,4,'Recognize custody','Debit Vault and credit Clearing for 50.00 TKN. Cedar must wait for review. Entry ENT-010 links receipt RCP-007 to evidence EVD-001 and price PRC-001 ($25.00 per TKN).',db=>{
    quote(db,'PRC-001',2500n,'09:10');Object.assign(transfer(db,deposit),{phase:'under review',evidence:'EVD-001'});
    enter(db,'ENT-010',deposit,'asset received','BAT-010','EVD-001','PRC-001',pair('ACC-110','ACC-210',incoming));
  }],
  ['IN 07',1,3,'Request a decision','Check origin and transaction history against the applicable rule set. The reviewer evaluates this receipt and its owner.'],
  ['IN 08',3,1,'Grant release authority','The reviewer signs approval APR-001 for TRF-042. Evidence record EVD-002 preserves the decision. The journal service must verify it before release.'],
- ['IN 09',1,4,'Make the claim usable','ENT-020 moves the claim from Clearing to Customer. ENT-020F earns $1 in USD. Both entries, the wallet mirror and completion commit in BAT-020. PRC-001 stays unchanged.',db=>usable(db,'ACC-210','ENT-020','BAT-020',approvalEvidence['APR-001'])],
+ ['IN 09',1,4,'Release the deposit','Cedar can spend 50.00 TKN. Move it from Clearing to Customer (ENT-020) and bill $1.00 separately (ENT-020F). Batch BAT-020 saves both entries, the wallet and completion together at the original price.',db=>usable(db,'ACC-210','ENT-020','BAT-020',approvalEvidence['APR-001'])],
  ['IN 10',4,1,'Read the receipt','Check BAT-020 and its two entries. Notify the customer after commit. Repeating the lookup cannot earn a second fee.']
 ]);
 scenario('send','Send 20.00 TKN','IN 10',['Customer','Transfer desk','Approver','Custodian','Journal'],
- 'Cedar has 50.00 TKN. The instruction is for 20.00 TKN, with a maximum fee reservation of 0.25 TKN. The model charges a separate USD service fee at completion.',[
- ['OUT 01',0,1,'Sign the instruction','Bind the recipient, asset, network and spending limit to the authenticated instruction. A replay must match all of them.'],
+ 'Cedar has 50.00 TKN and allows up to 0.25 TKN in network fees on a 20.00 TKN payment. The service fee is billed separately in USD.',[
+ ['OUT 01',0,1,'Sign the instruction','Verify Cedar’s signature on the 20.00 TKN request and 0.25 TKN fee limit. Check the recipient, token, network and limit on every retry.'],
  ['OUT 02',1,4,'Open the payment','Save TRF-073 against wallet WAL-017. The amount is 20.00 TKN and the fee budget is 0.25 TKN. A quote request creates no journal entry.',db=>createTransfer(db,payment,'out',sendQty,'Order-73',budget)],
- ['OUT 03',1,4,'Reserve availability','Read WAL-017 under lock. It can cover 20.25 TKN. Raise the aggregate reservation and the instruction’s hold together. Only 29.75 TKN remain available.',db=>{
+ ['OUT 03',1,4,'Place a hold','Check wallet WAL-017 under lock. Set aside 20.25 TKN on the wallet and the payment request together. Cedar can spend 29.75 TKN elsewhere. No tokens have left.',db=>{
    if(available(db.wallets[0])<paymentTotal)throw Error('Insufficient units');
    db.wallets[0].reserved+=paymentTotal;Object.assign(transfer(db,payment),{phase:'reserved',hold:paymentTotal});
  }],
  ['OUT 04',1,2,'Review the recipient','An independent approver checks the destination and exact terms. Screening covers the beneficiary. The reservation remains live.'],
  ['OUT 05',2,1,'Sign the decision','Return permit APR-002 for this payment. The posting desk will validate it with a fresh price of $26.00 per TKN.'],
- ['OUT 06',1,4,'Commit the reservation','Record approval APR-002, evidence EVD-003 and price PRC-002. Consume the wallet hold. ENT-030 moves 20.25 TKN from Customer to Clearing. Availability stays at 29.75 TKN.',db=>{
+ ['OUT 06',1,4,'Record the approval','Move 20.25 TKN from Customer to Clearing (ENT-030) and remove the hold. Cedar still has 29.75 TKN available. Save approval APR-002, evidence EVD-003 and price PRC-002.',db=>{
    const t=transfer(db,payment);
    if(t.hold!==paymentTotal)throw Error('Hold mismatch');
    db.wallets[0].reserved-=t.hold;
@@ -1985,16 +2090,16 @@ scenario('send','Send 20.00 TKN','IN 10',['Customer','Transfer desk','Approver',
    quote(db,'PRC-002',2600n,'10:00');
    enter(db,'ENT-030',payment,'funds committed','BAT-030',evidence,'PRC-002',pair('ACC-220','ACC-210',paymentTotal));
  }],
- ['OUT 07',1,4,'Claim the dispatch','Recheck restrictions and record the dispatch key as EVD-004. The same instruction cannot obtain two independent rights to send.',db=>{
+ ['OUT 07',1,4,'Authorize one send','Recheck restrictions and record the dispatch key as EVD-004. The same instruction cannot obtain two independent rights to send.',db=>{
    Object.assign(transfer(db,payment),{phase:'dispatching',evidence:'EVD-004'});
  }],
  ['OUT 08',1,3,'Send once','Submit the signed instruction under EVD-004. The connection breaks before a response arrives. The commitment stays in Clearing.'],
  ['OUT 09',1,3,'Recover the lost reply','Look up EVD-004 with the custodian. It was accepted. Resubmitting with a new key could pay twice.'],
  ['OUT 10',3,1,'Match the broadcast','The provider identifies movement RCP-008. Check its destination, asset, amount and dispatch identity. Broadcast alone is insufficient for settlement.'],
  ['OUT 11',1,4,'Record the movement ID','Attach RCP-008 to TRF-073. The payment is in flight. No debit to Clearing or credit to Vault has happened yet.',db=>Object.assign(transfer(db,payment),{chain_id:'RCP-008',phase:'in flight'})],
- ['OUT 12',3,1,'Confirm actual consumption','A finalized receipt proves 20.00 TKN delivered and 0.15 TKN paid to the network. Custody now holds 29.85 TKN. The ledger still reports 50.00 TKN.'],
+ ['OUT 12',3,1,'Confirm what left custody','A finalized receipt proves 20.00 TKN delivered and 0.15 TKN paid to the network. Custody now holds 29.85 TKN. The ledger still reports 50.00 TKN.'],
  ['OUT 13',1,4,'Validate the payout','Match RCP-008 to the same transfer, check for prior settlement or cancellation and obtain a $24.50 price. The unused budget is 0.10 TKN.'],
- ['OUT 14',1,4,'Settle in one commit','EVD-005 confirms RCP-008. ENT-060 clears 20.25 TKN. Credit Vault for 20.15 TKN and Customer for 0.10 TKN. BAT-060 also stores PRC-003, updates the wallet, marks completion and accrues $1.25 through ENT-060F.',db=>settleSend(db,'ENT-060','BAT-060','EVD-005','10:24')],
+ ['OUT 14',1,4,'Record the payment','ENT-060 debits Clearing 20.25 TKN and credits Vault 20.15 TKN and Customer 0.10 TKN. Save the wallet, price PRC-003, proof EVD-005 and $1.25 fee (ENT-060F) together in BAT-060.',db=>settleSend(db,'ENT-060','BAT-060','EVD-005','10:24')],
  ['OUT 15',4,0,'Issue the final receipt','The wallet and Vault each show 29.85 TKN. The cash invoice will cover $2.25 in service fees, independent of network consumption.']
 ]);
 const reviewActors=['Reviewer','Transfer desk','Custodian','Operations','Journal'];
@@ -2115,14 +2220,14 @@ const passCount=issues.filter(v=>!v.length).length;
 const parts=['The foundations','Moving money','Handling exceptions','Closing the books'];
 const chapters=[
   ['double-entry','Double entry','What changes when a customer deposits an asset? Build both sides of the first journal entry.'],
-  ['architecture','Inside the ledger','Follow one posting through the services and explore the keys that connect six tables.'],
+  ['architecture','Inside the ledger','Cedar pays someone 20.00 TKN. Why does the wallet end up 20.15 TKN lower? Follow the payment from the receipt to the records.'],
   ['availability','What can I spend?','Place a hold, approve a withdrawal and see why the available balance falls only once.'],
   ['inbound','An inbound transfer','Trace 50.00 TKN from a custody notification to a credit the customer can spend.'],
-  ['outbound','An outbound transfer','Send 20.00 TKN. Watch a pending hold become a reservation and see exactly when the asset leaves custody.'],
+  ['outbound','An outbound transfer','Cedar wants to send 20.00 TKN. Follow the hold, the approval and the payment to see when the tokens actually leave custody.'],
   ['settlement','Settlement & fees','Change the network fee, test the limit of a reservation and separate quantity from valuation.'],
   ['decisions','Freezes, releases & returns','Choose a compliance decision and follow the money through each possible outcome.'],
   ['failures','When a request fails','Investigate a timeout, restore a damaged ledger and decide when it is safe to restart.'],
-  ['assets','Other assets & rails','Pay gas with a second asset, compare internal transfers and follow an inbound USD wire.'],
+  ['assets','Other assets & rails','Compare two ways to pay, follow a bank transfer and see who pays the network when a transfer fails.'],
   ['reconcile','Reconciling the books','Trace a refund through the journal and wallet. Then compare the ledger with the assets the custodian actually holds.'],
   ['shortfall','The missing 0.04 TKN','Find the four missing base units. See how correcting a fee affects what we owe Cedar and whether we can cover every customer’s balance.'],
   ['watch','Your turn at the desk','Take charge of eight decisions across custody, accounting and operations. Each answer comes with the evidence.']
@@ -2191,9 +2296,10 @@ function cover(){
   <div class="eyebrow rule">An independent interactive book</div>
   <h1>Ledger</h1>
   <p class="subtitle">An Interactive Atlas of Digital Asset Accounting</p>
-  <p>Follow a digital asset through a ledger. Balance the books, restore lost records and track down 0.04 TKN that went missing.</p>
-  <div class="actions"><a class="btn primary" href="${canResume?'#'+esc(resume):url(1)}">${canResume?'Resume reading':'Start reading'} ${icon('next',22)}</a>
-  <a class="btn secondary" href="#tour/pay/1">${icon('map',19)} Take the tour</a></div>
+  <p>Follow Cedar’s deposit, balance the books and track down a missing 0.04 TKN. New to accounting? Start with the seven scenes in the guided tour.</p>
+  <div class="actions">${canResume?`<a class="btn primary" href="#${esc(resume)}">Resume reading ${icon('next',22)}</a>`:''}
+  <a class="btn ${canResume?'secondary':'primary'}" href="#tour/pay/1">${icon('map',19)} Take the tour</a>
+  ${canResume?'':`<a class="btn secondary" href="${url(1)}">Start reading ${icon('next',20)}</a>`}</div>
   </div><div class="art"></div></div>
   <section class="index" aria-labelledby="chapters-title">
     <div class="index-heading"><h2 id="chapters-title">Inside the book</h2><span class="eyebrow">12 chapters <i></i> ${steps.length} transfer steps</span></div>
@@ -2267,7 +2373,9 @@ function note(title,body,type=''){
 }
 function section(title,body,id=''){return `<section class="lesson"${id?' id="'+id+'"':''}><h2>${title}</h2>${body}</section>`}
 function scrollTable(head,rows,caption,cls=''){
-  return `<div class="scroll ${cls}" role="region" aria-label="${esc(caption)}" tabindex="0"><table><thead><tr>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((c,i)=>i===0?`<th scope="row">${c}</th>`:`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const compact=cls.split(' ').includes('stack');
+  const cell=(value,i)=>i===0?`<th scope="row">${value}</th>`:`<td${compact?` data-label="${esc(head[i])}"`:''}>${value}</td>`;
+  return `<div class="scroll ${cls}" role="region" aria-label="${esc(caption)}" tabindex="0"><table><thead><tr>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function lab(label,title,body,cls=''){
   return `<section class="lab ${cls}"><div class="lab-top"><small>${label}</small><h2>${title}</h2></div>${body}</section>`;
@@ -2314,19 +2422,29 @@ function balanceSet(db){
  const a=db.wallets[0];
  return {'Booked':a.booked,'Reserved':a.reserved,'Review':a.review,'Available':available(a),'Vault':ledger(db,'ACC-110'),'Clearing':ledger(db,'ACC-210'),'Restricted':ledger(db,'ACC-230'),'Fees (USD)':ledger(db,'ACC-120')};
 }
-function balanceGrid(db,old){
- const balances=balanceSet(db),before=balanceSet(old);
- return `<div class="balance-grid" role="group" aria-label="Balances in ${showBaseUnits?'TKN base units':'TKN'}, fees in USD">${Object.entries(balances).map(([k,v])=>{
+// Put evidence, the ledger and spending power in the same order at every checkpoint.
+function checkpointFigures(i){
+ const b=balanceSet(stateAt(i));
+ return {'At custodian':compareInventory(i).outside,Vault:b.Vault,Available:b.Available,
+         Booked:b.Booked,Reserved:b.Reserved,Review:b.Review,
+         Clearing:b.Clearing,Restricted:b.Restricted,'Fees (USD)':b['Fees (USD)']};
+}
+function balanceGrid(i,j){
+ const balances=checkpointFigures(i),before=checkpointFigures(j);
+ const gap=balances['At custodian']-balances.Vault;
+ const unit=showBaseUnits?'TKN base units':'TKN';
+ const waiting=gap?`<p class="waiting"><b>Timing gap</b> · ${displayBalance(abs(gap))} ${unit} ${gap>0n?'arrived at':'left'} the custodian. Vault will change when we record the ${gap>0n?'deposit':'outflow'}.</p>`:'';
+ return `<div class="balance-grid" role="group" aria-label="Balances in ${unit}, fees in USD">${Object.entries(balances).map(([k,v])=>{
  const change=v-before[k],fee=k.startsWith('Fees');
  return `<div class="${change?'changed':''} ${k==='Available'?'spend':''}"><span>${k}</span><strong>${fee?usd(v):displayBalance(v)}</strong>${change?`<small>${fee?'+'+usd(change):(change>0n?'+':'')+displayBalance(change)}</small>`:''}</div>`;
- }).join('')}</div>`;
+ }).join('')}${waiting}</div>`;
 }
 function journal(db,entries=db.entries){
  if(!entries.length)return '<p class="fine">No entries at this point.</p>';
  return `<div class="journal">${entries.map(e=>{
    const legs=legsFor(db,e.id),asset=legs[0].asset;
-   const side=code=>legs.filter(l=>l.side===code).map(l=>`<div class="jl"><span><span class="posting-id">${l.id}</span> ${l.account_id} · ${labels[l.account_id]}</span><b>${asset==='USD'?usd(l.amount):fmt(l.amount)}</b></div>`).join('');
-   return `<div class="entry"><div class="bar-title"><b>${e.id} · ${e.event}</b><span>${asset==='USD'?'USD':legs[0].price_id+' · TKN base units'}</span></div>
+   const side=code=>legs.filter(l=>l.side===code).map(l=>`<div class="jl"><span>${labels[l.account_id]}<span class="posting-id">${l.account_id} · ${l.id}</span></span><b>${asset==='USD'?usd(l.amount):tok(l.amount)}<span class="leg-unit">${fmt(l.amount)} ${asset==='USD'?'cents':'base units'}</span></b></div>`).join('');
+   return `<div class="entry"><div class="bar-title"><b>${e.event} · ${e.id}</b><span>${asset==='USD'?'USD':'TKN · '+legs[0].price_id}</span></div>
     <div class="sides"><div><small>Debit</small>${side('DR')}</div><div><small>Credit</small>${side('CR')}</div></div></div>`;
  }).join('')}</div>`;
 }
@@ -2338,14 +2456,14 @@ function lane(p,i){
   <span class="arrowline" style="left:${offset}%;width:${w}%;transform:scaleX(${start<end?1:-1})"></span></button>`;
 }
 function stepCard(path,n){
-  const p=paths[path],i=stepIndex(path,n),s=n?steps[i]:null,db=stateAt(i),old=n?stateAt(locations[i].prev):db;
-  const writes=s?Object.values(s.write).reduce((v,rows)=>v+rows.length,0):0;
+  const p=paths[path],i=stepIndex(path,n),s=n?steps[i]:null,db=stateAt(i),j=n?locations[i].prev:i;
+ const writes=s?Object.values(s.write).reduce((v,rows)=>v+rows.length,0):0;
   const tags=s?.write.entries?badge('green','Journal commit'):!n?badge('','Opening'):writes?badge('','Row update'):badge('','No writes¹');
   const rate=db.prices.at(-1),t=db.transfers.at(-1);
   return `<div class="trace-brief" aria-live="polite" aria-atomic="true">
    <div class="bar-title"><span class="sender">${s?'<b>'+s.key+'</b>':''}${s?s.from+' → '+s.to:'Starting balances'}</span>${tags}</div>
    <h3>${s?s.name:'Before the first call'}</h3><p>${s?s.action:brief[path]}</p>
-  </div>${stepExplanation(path,n)}${unitSwitch()}${balanceGrid(db,old)}
+  </div>${stepExplanation(path,n)}${unitSwitch()}${balanceGrid(i,j)}
   <div class="statusline"><span>${t?t.id+' · '+t.phase:'No transfer'}</span><span>${rateLabel(rate)}</span></div>
   <div class="buttons">
     <button class="btn primary small" data-act="inspect">${icon('table',17)} Inspect rows ${writes?'('+writes+' changed)':''}</button>
@@ -2566,34 +2684,42 @@ function printSteps(path){
   const p=paths[path],db=states[last(path)],origin=stateAt(p.parent);
   const shortJournal=entries=>scrollTable(['Entry','Event','Debit','Credit'],entries.map(e=>{
     const lines=legsFor(db,e.id);
-    const posting=side=>lines.filter(l=>l.side===side).map(l=>labels[l.account_id]+' '+(l.asset==='USD'?usd(l.amount):fmt(l.amount))).join('<br>');
+    const posting=side=>lines.filter(l=>l.side===side).map(l=>labels[l.account_id]+' '+(l.asset==='USD'?usd(l.amount):tok(l.amount))).join('<br>');
     return [e.id,e.event,posting('DR'),posting('CR')];
   }),'New postings');
   const tr=Array.from({length:p.length},(_,j)=>{
-   const i=p.first+j,s=steps[i],a=balanceSet(states[i]);
-   return [s.key,`${s.from} → ${s.to}<br><b>${s.name}</b>`,s.action,`${fmt(a.Booked)} − ${fmt(a.Reserved)} − ${fmt(a.Review)} = ${fmt(a.Available)}<br>Clearing ${fmt(a.Clearing)} · Restricted ${fmt(a.Restricted)}`];
+   const i=p.first+j,s=steps[i],a=checkpointFigures(i);
+   const amounts=[`${tokenAmount(a.Booked)} − ${tokenAmount(a.Reserved)} − ${tokenAmount(a.Review)} = <b>${tokenAmount(a.Available)}</b>`];
+   for(const k of ['Clearing','Restricted'])if(a[k])amounts.push(k+' '+tokenAmount(a[k]));
+   if(a['At custodian']!==a.Vault)amounts.push('Custodian '+tokenAmount(a['At custodian'])+' · Vault '+tokenAmount(a.Vault));
+   return [s.key,`${s.from} → ${s.to}<br><b>${s.name}</b>`,s.action,amounts.join('<br>')];
   });
-  return `<section class="printed-steps"><h3>${descriptions[path]}</h3><p>${p.parent<0?'':'<b>Start after '+steps[p.parent].key+'.</b>'} ${brief[path]}</p>
-  ${scrollTable(['Step','Service call','Effect','Available in base units'],tr,'Sequence')}
+  const mainPath=['receive','send'].includes(path);
+  return `<section class="printed-steps">${mainPath?'':'<h3>'+descriptions[path]+'</h3>'}<p>${p.parent<0?'':'<b>Start after '+steps[p.parent].key+'.</b>'} ${brief[path]}</p>
+  ${scrollTable(['Step','Service call','Effect','Available in TKN'],tr,'Sequence')}
 
-  ${['receive','send'].includes(path)?'':db.entries.length===origin.entries.length?'<p>No new journal entries.</p>':shortJournal(db.entries.slice(origin.entries.length))}</section>`;
+  ${mainPath?'':db.entries.length===origin.entries.length?'<p>No new journal entries.</p>':shortJournal(db.entries.slice(origin.entries.length))}</section>`;
 }
 
 
 // The sandbox has its own state. It never changes the worked example.
 const entryTasks=[
- ['Receive','Recognize 50.00 TKN in custody, or 5,000 base units. Screening is still pending.','ACC-110','ACC-210',5000n,'Vault increases on the debit side. The matching customer claim belongs in Clearing until approval.'],
- ['Release','Make the same 50.00 TKN available after approval. The assets remain in custody.','ACC-210','ACC-220',5000n,'Debiting Clearing reduces the held claim. Crediting Customer increases the usable claim. Vault stays put.'],
- ['Earn a fee','Recognize a $1 fee earned at release and still to be collected. Use USD cents.','ACC-120','ACC-410',100n,'Fee claims and Fee income both rise by 100 cents. No TKN leaves custody.']
+ ['Receive','Record 50.00 TKN while Cedar waits for review. We hold more tokens and owe Cedar the same amount.','ACC-110','ACC-210',5000n,'Debit Vault to record the tokens we hold. Credit Clearing to record what we owe Cedar during review. Cedar can spend 0.00 TKN.'],
+ ['Release','Review has passed. Make 50.00 TKN available to Cedar. The custodian already holds the tokens.','ACC-210','ACC-220',5000n,'Debit Clearing to reduce the pending amount. Credit Customer to make 50.00 TKN available. Vault stays at 50.00 TKN.'],
+ ['Earn a fee','We earned a $1.00 service fee at release. Cedar will pay the invoice later. Record the fee in USD.','ACC-120','ACC-410',100n,'Debit Fee claims for the $1.00 Cedar owes us. Credit Fee income for the $1.00 we earned. We collected $0.00 and Cedar still has 50.00 TKN.']
 ];
-const exercise={index:0,dr:'ACC-110',cr:'ACC-210',amount:4000n,submitted:false};
+function startEntry(index){
+ const [,,dr,cr,amount]=entryTasks[index];
+ return {index,dr:index?'':dr,cr:index?'':cr,amount:amount*4n/5n,submitted:false};
+}
+const exercise=startEntry(0);
 function entryControls(){
- const [name,task,debit,credit,amount]=entryTasks[exercise.index];
+ const [,task,,,amount]=entryTasks[exercise.index];
  const unit=exercise.index===2?'cents':'units';
  const pick=(side,selected)=>`<label class="label" for="entry-${side}">${side==='dr'?'Debit':'Credit'} account</label>
- <select id="entry-${side}">${chart.map(([id,title,asset])=>`<option value="${id}" ${selected===id?'selected':''}>${id} · ${title} (${asset})</option>`).join('')}</select>`;
- return `<div class="pills">${entryTasks.map((t,i)=>`<button data-act="task" data-value="${i}" aria-pressed="${exercise.index===i}">${t[0]}</button>`).join('')}</div>
- <p>${task}</p>
+ <select id="entry-${side}"><option value="">Choose an account</option>${chart.map(([id,title,asset])=>`<option value="${id}" ${selected===id?'selected':''}>${title} · ${asset}</option>`).join('')}</select>`;
+ return `<div class="pills" role="group" aria-label="Choose a practice entry">${entryTasks.map((t,i)=>`<button data-act="task" data-value="${i}" aria-pressed="${exercise.index===i}">${t[0]}</button>`).join('')}</div>
+ <p>${task} The debit is fixed at <b>${unit==='cents'?usd(amount):tok(amount)}</b>. Choose the accounts and adjust the credit.</p>
  <div class="entry-workshop"><div>
  <div class="split pickers"><div>${pick('dr',exercise.dr)}</div><div>${pick('cr',exercise.cr)}</div></div>
  ${slider('creditSize','Credit amount',0n,amount*12n/10n,amount/20n,exercise.amount,()=>{
@@ -2604,30 +2730,41 @@ function entryControls(){
  <div id="scales">${entryBalance()}</div></div><div id="scales-answer" aria-live="polite">${exercise.submitted?entryVerdict():''}</div>`;
 }
 function entryFacts(){
- const a=chart.find(v=>v[0]===exercise.dr),b=chart.find(v=>v[0]===exercise.cr),e=entryTasks[exercise.index];
- return {a,b,e,ok:e[2]===a[0]&&e[3]===b[0]&&e[4]===exercise.amount,same:a[2]===b[2],diff:e[4]-exercise.amount};
+ const e=entryTasks[exercise.index],currency=exercise.index===2?'USD':'TKN';
+ const a=chart.find(v=>v[0]===exercise.dr),b=chart.find(v=>v[0]===exercise.cr);
+ const wrongUnit=[a,b].some(item=>item&&item[2]!==currency);
+ return {a,b,e,currency,wrongUnit,ok:e[2]===exercise.dr&&e[3]===exercise.cr&&e[4]===exercise.amount,diff:e[4]-exercise.amount};
 }
 function entryBalance(){
- const {a,b,e,same,diff}=entryFacts();
- const color=!same||diff?'var(--warning)':'var(--green)';
- const tilt=same?-Number(diff*1200n/e[4])/100:0;
- const side=(left,item,n)=>`<div><small>${left?'DR':'CR'} · ${item[2]}</small><strong>${fmt(n)}</strong><span>${item[1]} ${n===0n?'':item[3]===(left?'DR':'CR')?'↑':'↓'}</span></div>`;
- return `<svg class="scale-drawing" viewBox="0 0 320 133" role="img" aria-label="${same?(diff?'Unequal amounts':'Equal amounts'):'Different assets'}">
+ const {a,b,e,currency,wrongUnit,ok,diff}=entryFacts();
+ const verified=exercise.submitted&&ok;
+ const warning=wrongUnit||diff||exercise.submitted&&!ok;
+ const tone=verified?'green':warning?'orange':'';
+ const color=verified?'var(--green)':warning?'var(--warning)':'var(--accent)';
+ const tilt=wrongUnit?0:-Number(diff*1200n/e[4])/100;
+ const label=wrongUnit?'Use '+currency+' accounts':diff?'Credit '+(diff>0n?'short by ':'over by ')+(currency==='USD'?usd(abs(diff)):tok(abs(diff))):verified?'Entry verified':!a||!b?'Choose both accounts':a===b?'Same account':exercise.submitted?'Check accounts and sides':'Amounts match';
+ const side=(left,item,n)=>`<div><small>${left?'Debit':'Credit'} · ${currency}</small><strong>${currency==='USD'?usd(n):tok(n)}</strong>
+ <span>${fmt(n)} ${currency==='USD'?'cents':'base units'}</span>
+ <span>${!item?'Select account':item[2]!==currency?item[1]+' uses '+item[2]:item[1]+(!n?'':item[3]===(left?'DR':'CR')?' ↑':' ↓')}</span></div>`;
+ return `<svg class="scale-drawing" viewBox="0 0 320 133" role="img" aria-label="${label}">
  <path d="M160 30V110M147 108l13-44 13 44M122 112h76M130 107h60" stroke="currentColor" fill="none" stroke-width="3"/>
  <g transform="rotate(${tilt} 160 40)" stroke="currentColor" stroke-width="2" fill="none">
   <path d="M51 40H269M51 40l109-10 109 10"/><circle cx="160" cy="40" r="6" fill="${color}" stroke-width="3"/>
   ${[51,269].map(x=>`<g transform="rotate(${-tilt} ${x} 40)">
    <path d="M${x-34} 80l34-40 34 40"/><path d="M${x-35} 80h70q-35 37 -70 0Z" fill="${color}"/><circle cx="${x}" cy="40" r="3" fill="currentColor"/></g>`).join('')}
  </g></svg><div class="weights">${side(true,a,e[4])}${side(false,b,exercise.amount)}</div>
- <div class="weight-note">${badge(!same||diff?'orange':'green',!same?'Different assets':diff?'DR − CR = '+signed(diff):'DR = CR')}</div>`;
+ <div class="weight-note" role="status">${badge(tone,label)}</div>`;
 }
 function entryVerdict(){
- const {a,b,e,ok,same,diff}=entryFacts();
- const why=!same?'The assets differ. Balance TKN and USD independently. Equal numbers alone cannot offset a different asset.':
- diff?'The credit is '+fmt(abs(diff))+(diff>0n?' below':' above')+' the debit. Set the two amounts equal for this entry.':
- a[0]===b[0]?'Both legs hit the same account. The net effect is zero.':
- !ok?'The arithmetic balances, but the accounts or sides describe a different event. '+e[5]:e[5];
- return `<div class="answer ${ok?'pass':'flag'}"><b>${ok?'Entry verified.':'Try another posting.'}</b> ${why}</div>`;
+ const {a,b,e,currency,wrongUnit,ok,diff}=entryFacts();
+ const amount=v=>currency==='USD'?usd(v):tok(v);
+ const why=wrongUnit?(currency==='USD'?'The fee is billed in dollars. Choose two USD accounts. Cedar keeps all 50.00 TKN.':'This entry moves TKN. Choose two TKN accounts. Record the dollar fee separately.'):
+ !a||!b?'Choose a debit account and a credit account. Which two balances change?':
+ a===b?'A debit and a credit of equal size in the same account cancel out. Choose the other account this event affects.':
+ diff?'The credit is '+amount(abs(diff))+(diff>0n?' below':' above')+' the debit. Adjust it to '+amount(e[4])+'.':
+ a[0]===e[3]&&b[0]===e[2]?'You chose the two accounts, but the sides are reversed. '+e[5]:
+ !ok?'The amounts match. Check which accounts change. '+e[5]:e[5];
+ return `<div class="answer ${ok?'pass':'flag'}"><b>${ok?'Entry verified.':'Try again.'}</b> ${why}</div>`;
 }
 function checkEntry(solve){
  const e=entryTasks[exercise.index];
@@ -2636,7 +2773,11 @@ function checkEntry(solve){
  }
  exercise.submitted=true;
  if(solve)updateLab('exercise');
- else $('#scales-answer').innerHTML=entryVerdict();
+ else {
+  $('#scales').innerHTML=entryBalance();
+  $('#scales-answer').innerHTML=entryVerdict();
+ }
+ $('#scales-answer').scrollIntoView({block:'nearest'});
 }
 document.addEventListener('change',e=>{
  const k=e.target.id;
@@ -2646,65 +2787,108 @@ document.addEventListener('change',e=>{
  }
 });
 function foundationsChapter(){
- return `<p>Imagine you run a custodian. A customer named Cedar deposits 50.00 TKN. You now control more assets, and you owe Cedar exactly that amount. A single journal entry records both facts.</p>
- <p>TKN is a fictional digital asset. Like a dollar split into 100 cents, one TKN has <b>100 base units</b>. The wallet shows two decimal places. The database stores whole units, so even the smallest transfer is exact.</p>
- ${formula('50.00 TKN × 100 = <b>5,000 base units</b><br>0.01 TKN × 100 = <b>1 base unit</b>')}
- <p>One base unit is worth 0.01 TKN. Its value in dollars depends on the exchange rate. Each entry has at least two <b>postings</b>, also called legs. Each identifies one account, a side, an asset and a positive amount.</p>
+ return `<p>Imagine you keep the books for a firm that looks after customers’ tokens. Cedar deposits <b>50.00 TKN</b>, our fictional token. A <b>custodian</b> holds the tokens for our firm. We owe Cedar all 50.00 TKN. We have earned nothing from the deposit itself.</p>
+ <p>Our <b>ledger</b> is the record of what we control, what we owe and what we earn or spend. An <b>account</b> tracks one of these things. The deposit changes two accounts at once.</p>
+ ${scrollTable(['Account','What changed','Balance after the deposit'],[
+ ['Vault','We control 50.00 more tokens. This is an <b>asset</b>.','50.00 TKN held'],
+ ['Clearing','We owe Cedar 50.00 more tokens. This is a <b>liability</b>.','50.00 TKN owed']
+ ],'Two sides of Cedar’s deposit','stack first-deposit')}
+ <p>Why can Cedar spend <b>0.00 TKN</b>? The deposit is still under review. Clearing tracks the amount we owe while Cedar waits. Cedar’s right to receive those tokens is called a <b>claim</b>.</p>
+ ${section('How to read a debit and a credit',`<p>A <b>debit</b> (DR) goes on the left of an entry. A <b>credit</b> (CR) goes on the right. Both sides of Cedar’s deposit increase a balance. The type of account tells you which side increases it.</p>
+ ${scrollTable(['Account type','What it tracks','Example','Increases with'],[
+ ['Asset','What we control or have a right to receive','Vault, Fee claims','Debit'],
+ ['Liability','What we owe others','Clearing, Customer, Restricted','Credit'],
+ ['Income','What we earn','Fee income','Credit'],
+ ['Expense','A cost we incur','Network expense paid by the firm','Debit']
+ ],'Which side increases a balance?','stack side-guide')}
+ <p>The side that increases an account is its <b>normal side</b>. Use the opposite side to decrease it. For example, debit Vault when tokens come in and credit Vault when tokens go out.</p>
+ <p>The <b>journal</b> lists events in order. Each event has an entry with at least two lines called <b>postings</b> or legs. Here is the deposit from our firm’s perspective.</p>
  ${journal(states[milestones['IN 06']])}
- <p>Postings <b>PST-001</b> and <b>PST-002</b> record the two sides of the deposit. Both have <code>entry_id</code> set to <b>ENT-010</b> and use price <b>PRC-001</b>.</p>
- <p><b>Read this from the custodian’s perspective.</b> A debit increases an asset such as Vault. A credit increases a liability such as the customer’s claim. The claim sits in Clearing while screening is pending. Cedar still has zero available.</p>
- ${lab('Practice · three entries','Can you balance this entry?',widget('exercise',entryControls))}
- ${section('Which side increases the balance?',`<p>The normal side is the side that increases an account’s balance. A posting on the opposite side reduces it. For each account, sum its normal side and subtract the opposite side.</p>
- ${scrollTable(['ID','Account','Normal','Asset','Purpose'],chart.map(([id,title,asset,side,w,why])=>[id,title,badge(side==='DR'?'green':'',side),asset,why]),'Chart of accounts','chart')}
- <p>Each account ID starts with ACC followed by its chart code. The 100 and 400 series belong to the business. The 200 series tracks claims for Cedar’s wallet. In a larger book, each wallet has distinct liability accounts.</p>
- ${note('The balancing rule.','For every asset in an entry, total debits must equal total credits. A hundred TKN units cannot offset a hundred USD cents. Balanced arithmetic alone cannot establish that the correct customer was credited.')}`)}
- ${section('Follow the original 50.00 TKN',`<p>Compare checkpoints to see where Cedar’s deposit went. The book starts at zero with one customer. The gray stripe measures how much of the original amount has left custody.</p>${widget('overview',overview)}
- <p>With many customers sharing a vault, one customer’s balance tells you little about total custody. ${chapterLink(10,'','Compare the books with independent evidence')}</p>`)}
- ${section('Four questions to ask at every step',`<p>Pick any call and open <b>Explain this step</b> to understand the decision, the change and what could go wrong. You can inspect the exact rows and test four different claims about them. Try the moment just before a payment settles.</p>
+ <p><b>Why 5,000?</b> Each TKN has 100 base units, just as a dollar has 100 cents. The wallet shows decimals. The database stores whole base units.</p>
+ ${formula('50.00 TKN × 100 = <b>5,000 base units</b><br>0.01 TKN = <b>1 base unit</b>')}
+ ${note('The balancing rule.','For each currency or token, total debits must equal total credits. A debit of 100 TKN base units cannot balance a credit of 100 USD cents. Even equal amounts in the same currency can go to the wrong account.')}`,'sides')}
+ ${section('Who owes whom after release?',`<p>Review passes. The same 50.00 TKN are still in custody. Only the kind of claim changes.</p>
+ ${scrollTable(['Event','Debit','Credit','What Cedar can spend'],[
+ ['Receive','Vault increases by 50.00 TKN','Clearing increases by 50.00 TKN','0.00 TKN'],
+ ['Release','Clearing decreases by 50.00 TKN','Customer increases by 50.00 TKN','50.00 TKN'],
+ ['Earn a fee','Fee claims increase by $1.00','Fee income increases by $1.00','50.00 TKN']
+ ],'Deposit, release and fee','stack worked-entry')}
+ <p><b>We owe Cedar 50.00 TKN. Cedar owes us $1.00.</b> We bill for the service separately in dollars. An unpaid bill is a <b>receivable</b>, recorded here in Fee claims. We have earned $1.00 and collected $0.00. Recording income when we earn it is called <b>accrual</b>.</p>`)}
+ ${lab('Practice · three entries',printMode?'Check the three entries':'Can you record each event?',widget('exercise',entryControls))}
+ ${section('Find the accounts in the ledger',`<p>Each account has an ID, a unit of measure and a normal side. To find its balance, add the postings on the normal side and subtract those on the opposite side.</p>
+ ${scrollTable(['ID','Account','Increases with','Unit','Purpose'],chart.map(([id,title,asset,side,w,why])=>[id,title,side==='DR'?'Debit':'Credit',asset,why]),'Chart of accounts','chart stack')}
+ <details><summary>What do the codes in the deposit mean?</summary><p><b>ENT-010</b> identifies one entry. <b>PST-001</b> and <b>PST-002</b> are its two postings. Both carry the same <code>entry_id</code> and refer to <b>PRC-001</b>, the price used for reporting. An <b>ACC</b> code identifies the account on each line.</p>
+ <p>The 100 and 400 series track the firm’s assets and income. The 200 series tracks what we owe Cedar. In a larger ledger, each customer wallet has its own liability accounts.</p></details>`)}
+ ${section('Follow the original 50.00 TKN',`<p>Now imagine Cedar wants to pay someone 20.00 TKN. We set aside an extra 0.25 TKN for the network. The actual fee is 0.15 TKN, so 0.10 TKN becomes available again.${printMode?'':' The gray stripe shows how much left custody.'}</p>${widget('overview',overview)}
+ <p>Here the firm has one customer. With many customers sharing a vault, we need to compare total custody with all their claims. ${chapterLink(10,'','Compare the books with independent evidence')}</p>`)}
+ ${section('Four questions to ask at every step',`<p>For any transfer, ask what happened, what we hold, what we owe and which accounts changed. These four checks let us test our answers.</p>
  ${scrollTable(['Control','Question','Evidence'],[
  ['Verify','Does the recorded event make sense?','Debits, credits, account roles, holds and amounts.'],
  ['Reconcile','Does it match the outside world?','Final movements, custody balances and timing items.'],
  ['Recover','What can safely resume after a failure?','The original request, decision and last durable effect.'],
  ['Restore','Can a fresh copy reach the same state?','A protected image, ordered history and independent checks.']
- ],'Four questions for every step')}
+ ],'Four questions for every step','stack')}
  <div class="buttons">${openControlAt('OUT 12','reconcile','Try the custody check')}${chapterLink(8,'/recovery-plan','Read the recovery plan')}</div>`)}
  ${note('Scope of the design.','This operational model assumes the firm recognizes custody assets and matching customer liabilities. It also shows separate fee accruals in USD. Legal ownership, financial statement presentation, taxes and prudential treatment require their own policies.')}`;
 }
+const openingCheckpoints=[['IN 06','Recorded'],['IN 09','Released'],['OUT 03','Held'],['OUT 06','Approved'],['OUT 14','Settled']];
 function overview(){
- const key=lessonState.Checkpoint??'IN 06',i=milestones[key],db=states[i],s=balanceSet(db);
- return `<div class="overview">${choices('Checkpoint',[['IN 06','Confirmed'],['IN 09','Released'],['OUT 03','Held'],['OUT 06','Authorized'],['OUT 14','Settled']],key)}
+ const key=lessonState.Checkpoint??'IN 06',i=milestones[key],s=balanceSet(states[i]);
+ const readings={
+  'IN 06':'The deposit is recorded. We owe Cedar 50.00 TKN while review is pending.',
+  'IN 09':'Cedar can spend the full deposit. No more tokens arrived.',
+  'OUT 03':'The wallet sets aside 20.25 TKN. The tokens are still with the custodian.',
+  'OUT 06':'Approval moves the same 20.25 TKN to Clearing. The hold ends, so the available balance stays the same.',
+  'OUT 14':'The recipient got 20.00 TKN and the network took 0.15 TKN. The unused 0.10 TKN is available again.'
+ };
+ return `<div class="overview">${choices('Checkpoint',openingCheckpoints,key)}
  ${meter([['Available',s.Available,0],['Hold',s.Reserved,1],['Clearing',s.Clearing,3],['Left custody',incoming-s.Vault,4]])}
- ${tokenMetrics([['Vault',s.Vault],['Booked',s.Booked],['Reserved',s.Reserved],['Available',s.Available,'highlight']])}
+ <p aria-live="polite">${readings[key]}</p>
+ ${tokenMetrics([['At custodian',compareInventory(i).outside],['Vault in ledger',s.Vault],['Available',s.Available,'highlight']])}
  ${rowsButton(i,steps[i].key+' · Check the rows')}</div>`;
 }
 
 
 const schemaNotes={
- wallets:['The fast read model. Lock before making a reservation. Derive availability on read. One row per owner and asset in this example.','WAL-017',{owner:'Customer key',asset:'Denomination',booked:'Mirrors account ACC-220',reserved:'Sum of transfer holds',review:'Other unavailable units'}],
- transfers:['The customer instruction or discovered receipt. Bind external identity once. A mutable phase tells the workflow how to proceed.','TRF-073',{wallet_id:'→ wallets.id',reference:'Unique source identity within network',direction:'in or out',hold:'Pending reservation only',fee_cap:'Approved budget',fee_paid:'Actual fee at settlement',approval:'Outgoing approval, retained as history after a stop',chain_id:'Original receipt or payment ID',evidence:'Last saved proof reference',phase:'Lifecycle state',amount:'Principal only'}],
- entries:['One financial event. Use a stable identity for retries. A batch groups entries that must commit together, even across assets.','ENT-060',{transfer_id:'→ transfers.id',event:'Unique with transfer_id for these single-use events',proof:'Immutable evidence reference',batch:'Atomic transaction group'}],
+ wallets:['The wallet copies the balance of Customer. Subtract active holds to find what Cedar can spend.','WAL-017',{owner:'Customer key',asset:'Denomination',booked:'Mirrors account ACC-220',reserved:'Sum of transfer holds',review:'Other unavailable units'}],
+ transfers:['One row follows a payment from the request to the receipt. Compare the approved fee limit with the amount the network took.','TRF-073',{wallet_id:'→ wallets.id',reference:'Unique source identity within network',direction:'in or out',hold:'Pending reservation only',fee_cap:'Approved budget',fee_paid:'Actual fee at settlement',approval:'Outgoing approval, retained as history after a stop',chain_id:'Original receipt or payment ID',evidence:'Last saved proof reference',phase:'Lifecycle state',amount:'Principal only'}],
+ entries:['Each entry records an event. A batch groups entries we save together, such as the payment in TKN and the fee in USD.','ENT-060',{transfer_id:'→ transfers.id',event:'Unique with transfer_id for these single-use events',proof:'Immutable evidence reference',batch:'Atomic transaction group'}],
  postings:['Each debit or credit has its own posting ID. Group postings by <code>entry_id</code> and check that debits equal credits for each asset.','PST-010',{account_id:'→ accounts.id',entry_id:'→ entries.id',asset:'Must match the account',side:'DR or CR',amount:'Positive base units',price_id:'→ prices.id for TKN, null for USD'}],
- accounts:['The chart and its cached totals. A shared Vault account can represent many wallets. Customer, Clearing and Restricted are per wallet and asset.','ACC-110',{name:'Purpose',asset:'Balance unit',normal:'Side that increases total',wallet_id:'→ wallets.id for customer accounts only',total:'Running normal-side balance'}],
- prices:['An immutable observation used for reporting. Reuse the original observation when undoing a reservation. Historical amounts keep their original price.','PRC-003',{asset:'Priced asset',cents:'USD cents per whole token',observed_at:'UTC timestamp',source:'Index identity'}]
+ accounts:['Vault tracks the firm’s total in custody. Each wallet has its own Customer, Clearing and Restricted accounts.','ACC-110',{name:'Purpose',asset:'Balance unit',normal:'Side that increases total',wallet_id:'→ wallets.id for customer accounts only',total:'Running normal-side balance'}],
+ prices:['Each price records the dollar value of one token at a specific time. The original price stays with the posting.','PRC-003',{asset:'Priced asset',cents:'USD cents per whole token',observed_at:'UTC timestamp',source:'Index identity'}]
+};
+const featuredFields={
+ wallets:[['Customer','owner'],['Booked','booked'],['Reserved','reserved']],
+ transfers:[['Sent','amount'],['Fee limit','fee_cap'],['Fee paid','fee_paid']],
+ entries:[['Transfer','transfer_id'],['Event','event'],['Batch','batch']],
+ postings:[['Account','account_id'],['Side','side'],['Amount','amount']],
+ accounts:[['Account','name'],['Increases with','normal'],['Balance','total']],
+ prices:[['Token','asset'],['Price per token','cents'],['Time (UTC)','observed_at']]
 };
 function schemaMap(){
- const t=lessonState.Table||'postings',db=states[last('send')],info=schemaNotes[t];
+ const t=lessonState.Table||'transfers',db=states[last('send')],info=schemaNotes[t];
  const selected=findRow(db,t,info[1]);
  const edges=[['wallets','transfers'],['transfers','entries'],['wallets','accounts'],['entries','postings'],['prices','postings'],['accounts','postings']];
  const related=edges.filter(pair=>pair.includes(t)).flat();
  const node=key=>`<button data-set="Table" data-value="${key}" aria-pressed="${key===t}" class="${related.includes(key)?'near':''}"><b>${key}</b><span>${schemaNotes[key][1]}</span></button>`;
  const arrows=edges.map(([from,to],i)=>`<path d="${['M26 16H37','M63 16H74','M13 30V48','M87 30V48','M63 63H74','M13 76V91H87V76'][i]}" fill="none" stroke="${[from,to].includes(t)?'var(--accent)':'var(--control-line)'}" stroke-width="${[from,to].includes(t)?2:1.2}" vector-effect="non-scaling-stroke"/>`).join('');
+ const readingFor=k=>k==='cents'?usd(selected[k])+' / TKN':tok(selected[k]);
+ const summary=featuredFields[t].map(([label,k])=>[label,moneyFields.has(k)?readingFor(k):selected[k]==='DR'?'Debit':selected[k]==='CR'?'Credit':selected[k]]);
  const rows=fields[t].map(k=>{
   const x=selected[k],type=moneyFields.has(k)?'integer':k==='observed_at'?'timestamp':'text';
-  return [`<code>${k}</code>`,type,`<span class="num">${fmt(x)}</span>`,k==='id'?'Primary key':info[2][k]];
+  const quantity=x!=null&&moneyFields.has(k);
+  const reading=quantity?readingFor(k):'';
+  return [`<code>${k}</code>`,type,`${reading?'<b>'+reading+'</b><br>':''}<span class="num">${fmt(x)}${quantity?(k==='cents'?' cents':' base units'):''}</span>`,k==='id'?'Primary key':info[2][k]];
  });
- return `<p>Select a table to trace the final payment. A line connects a foreign key to its parent. Thicker blue lines show the selected table’s direct links.</p>
+ const diagram=`<p>${printMode?'':'Choose a table to see a sample record. '}A <b>key</b> identifies a row. When a row stores another row’s key, that link is a <b>foreign key</b>. Blue lines show how the ${printMode?'transfers':'selected'} table connects to others.</p>
  <div class="er" aria-label="Table relationships">
   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${arrows}</svg>
   ${['wallets','transfers','entries','accounts','prices','postings'].map(node).join('')}
- </div>
- <div class="er-copy"><div class="bar-title"><h3>${t}</h3>${badge('',db[t].length+' rows')}</div>
- <p>${info[0]}</p>${scrollTable(['Column','Type','Example','Meaning'],rows,t+' teaching schema','schema')}
+ </div>`;
+ if(printMode)return diagram+scrollTable(['Table','Fields','Purpose'],tables.map(name=>[name,fields[name].join(', '),schemaNotes[name][0]]),'Schema','dictionary');
+ return diagram+`<div class="er-copy"><div class="bar-title"><h3>${t}</h3>${badge('',db[t].length+' rows')}</div>
+ <div aria-live="polite"><p>${info[0]}</p>${metrics(summary)}</div>
+ <details><summary>See all ${rows.length} fields in ${t}</summary>${scrollTable(['Column','Type','Example','Meaning'],rows,t+' teaching schema','schema stack')}</details>
  ${rowsButton(last('send'),'Inspect all six tables')}</div>`;
 }
 const moneyFields=new Set(['booked','reserved','review','hold','amount','fee_cap','fee_paid','total','cents']);
@@ -2717,15 +2901,20 @@ function atomic(){
  <div class="batch"><div>ENT-060<br>3 TKN lines</div><div>ENT-060F<br>2 USD lines</div><div>PRC-003<br>Price</div><div>Balances<br>+ phase</div></div>
  <b>${early?'Roll back all writes':'Commit BAT-060'}</b></div>${icon('next')}
  <div class="node ${id==='commit'?'active':'halt'}"><strong>3 · Reply</strong><span>${early?'No commit':late?'Reply lost':'Batch BAT-060'}</span></div></div>
- ${metrics([['Phase',a.transfers[1].phase],['Journal entries',a.entries.length],['Available',fmt(available(a.wallets[0]))],['Fee claims',usd(ledger(a,'ACC-120'))]])}
- <p>${early?'No partial rows survive. RCP-008 was already final outside this transaction. Recover the receipt and retry the same financial event. Do not send again.':late?'The caller has no receipt, but BAT-060 is durable. Read by the original operation key. A matching retry returns the same result.':'Only after all rows commit should the service acknowledge completion. Any downstream notice needs its own reliable delivery mechanism.'}</p>
+ ${metrics([['Phase',a.transfers[1].phase],['Journal entries',a.entries.length],['Available',tok(available(a.wallets[0]))],['Unpaid fees',usd(ledger(a,'ACC-120'))]])}
+ <p aria-live="polite">${early?'The save failed. None of the new rows survived. The network already delivered the payment. Use the original receipt to finish recording it once. Do not send it again.':late?'The save succeeded, but the reply went missing. Look up the original request. The saved batch BAT-060 already contains both entries. Return that result without paying or posting again.':'The save succeeded and the caller received the reply. The unused 0.10 TKN is available again. The payment fee adds $1.25 to the original $1.00 invoice.'}</p>
  ${rowsButton(milestones[early?'OUT 13':'OUT 14'],'Inspect durable state')}`;
 }
 function architectureChapter(){
- return `<p>Take the final receipt for payment TRF-073. The network says the customer paid 20.00 TKN. The wallet fell by 20.15 TKN. What connects these two numbers?</p>
- ${figure('The external network can finalize a payment even if the local database is unavailable. Each arrow crosses a boundary that can fail.',pathDiagram([['Custodian','Provides an authenticated receipt'],['Transfer desk','Binds evidence to a specific instruction'],['Journal service','Verifies and commits a balanced batch','dark'],['Read models','Show wallet and accounting views','active']],'Service architecture'))}
+ return `<p>Cedar starts with 50.00 TKN. The recipient gets 20.00 TKN. The network also charges 0.15 TKN to deliver it. Both amounts leave custody.</p>
+ ${formula('20.00 sent + 0.15 network fee = <b>20.15 TKN out</b><br>50.00 − 20.15 = <b>29.85 TKN left</b>')}
+ <p>We also earn a $1.25 service fee and add it to the dollar invoice. Cedar can still spend all 29.85 TKN.</p>
+ ${figure('The network can finish a payment while our database is offline. Follow the receipt to see where each fact comes from.',pathDiagram([['Custodian','Confirms what left custody'],['Transfer desk','Matches the receipt to Cedar’s request'],['Journal service','Saves the entry and updates balances','dark'],['Wallet','Shows what Cedar can spend','active']],'From receipt to wallet'))}
+ ${section('How to trace a payment',`<p>Start with <b>transfers</b>. Payment TRF-073 records the amount sent and the fee paid. The <b>entries</b> table tells us which events we recorded. In <b>postings</b>, the credit to Vault shows the full 20.15 TKN leaving custody.</p>
+ <p>Three more tables answer the remaining questions. <b>Wallets</b> identifies Cedar, <b>accounts</b> explains what each balance means and <b>prices</b> gives the exchange rate for reporting.</p>`)}
  ${lab('Data explorer · payment RCP-008','Six tables, one payment',widget('erd',schemaMap))}
- ${section('Read the joins',`<p>Transfer TRF-073 belongs to wallet WAL-017. Its settlement has three postings with <code>entry_id = 'ENT-060'</code>. One of them, PST-010, credits account ACC-110 for 2,015 base units (20.15 TKN) using price PRC-003.</p>
+ ${section('Read the joins',`<p>A <b>join</b> pairs rows with matching keys. For example, payment TRF-073 belongs to wallet WAL-017. Its settlement entry ENT-060 has three postings. Find PST-010 to see the credit of 20.15 TKN (2,015 base units) to Vault, account ACC-110, at price PRC-003.</p>
+ <details><summary>How many records can share a key?</summary>
  ${scrollTable(['Relation','Cardinality','Constraint'],[
  ['Wallet → transfer','1 to many','Each instruction belongs to one wallet in this single-party model.'],
  ['Transfer → entry','1 to many','An open transfer can have zero entries. Do not duplicate a single-use event.'],
@@ -2733,15 +2922,19 @@ function architectureChapter(){
  ['Account → posting','1 to many','An account has one fixed asset and normal side.'],
  ['Price → posting','1 to many','Price links are optional for the reference currency.'],
  ['Wallet → account','1 to many','Client accounts carry a wallet ID. System accounts have none.']
- ],'Constraints')}
- <p>For a multi-party product, use a participants table. Bind an asset to its network, contract or native denomination and decimal precision. Two tokens with the same symbol can be different assets. A production system also needs a journal sequence, event time, posting time, actor identity and evidence retention. In a multi-tenant system, scope keys and access checks to the tenant.</p>`)}
- ${lab('Failure simulator','Which writes survive?',widget('atomic',atomic))}
+ ],'Constraints','stack')}
+ <p>For a multi-party product, use a participants table. Bind an asset to its network, contract or native denomination and decimal precision. Two tokens with the same symbol can be different assets. A production system also needs a journal sequence, event time, posting time, actor identity and evidence retention. In a multi-tenant system, scope keys and access checks to the tenant.</p></details>`)}
+ <p>The network has already paid the recipient. We need to save the token movement, the dollar fee and both balances together. Saving them all at once is a <b>commit</b>. If the save fails, we discard the whole set of changes. This is called a <b>rollback</b>.</p>
+ ${lab('Failure simulator','Did the payment get recorded?',widget('atomic',atomic))}
  ${section('What the database must protect',`
+ <p>Save an event once, keep both sides together and preserve the evidence. If the reply goes missing, look up the first attempt before trying again.</p>
+ <details><summary>How does the database enforce these rules?</summary>
  ${points([['Unique intent','Store the request key and immutable terms together. Use a uniqueness constraint on the source movement identity. A return and a release have different names, so uniqueness alone cannot stop both. Lock and test the previous state as well.'],
  ['Atomic financial updates','In a serializable transaction, lock the instruction and affected balances in a stable order. Recheck limits, approval and holds. Write the entries, postings, prices and mirrors. On a serialization conflict, retry the whole transaction with the same intent.'],
  ['Durable history','Limit write permission to the posting service. Persist immutable journal rows and referenced evidence. Correct errors with new entries that identify the original event. Separate administrative access, posting approval and reconciliation.'],
  ['Independent recovery','Keep external I/O outside the posting transaction. A durable work queue or transactional outbox can publish committed changes. Consumers deduplicate events. Back up and restore the journal and verify reconstructed balances before reopening.']])}
- ${note('Why keep two balances?','The Customer ledger account accumulates postings. The wallet mirrors it for quick reservation checks. The two must agree. A smaller design could calculate balances from postings on every read, trading lower write complexity for more expensive checks under contention.')}
+ </details>
+ ${note('Why keep two balances?','The Customer account records the amount we owe Cedar in that account. The wallet keeps a copy, called the booked balance, so that it can check new payment requests quickly. The two must agree. A smaller system could recalculate the balance from postings each time.')}
  <details><summary>Is a posting a step or a leg?</summary><p>Many ledgers call each debit or credit a leg, posting or journal line. Here the table is called <code>postings</code>. A service step is an interaction. One step can make zero postings or commit several entries with many lines.</p></details>
  <details><summary>What happens if a system account gets too busy?</summary><p>One shared Vault balance can serialize unrelated payments. Partitioning by custody location and asset can reduce contention if every partition reconciles independently. Another option is to derive the system aggregate asynchronously while keeping individual spend checks transactional. Publish the aggregate’s cutoff so a stale read is visible.</p></details>`)}
  `;
@@ -2760,11 +2953,11 @@ function holdResult(){
  return `${meter([['Available',free,0],['Reserved',held,1],['Review',review,2],['Clearing',clearing,3]])}
  ${tokenMetrics([['Booked',booked],['Reserved',held],['Review',review],['Available',free,'highlight']])}
  ${formula(tokenAmount(booked)+' − '+tokenAmount(held)+' − '+tokenAmount(review)+' = <b>'+tok(free)+'</b>')}
- <p>${!enough?'Decline the request. After the review hold, it exceeds availability by '+tok(request-(incoming-review))+'. No partial reservation is allowed.':authorized?'The same amount left the booked claim and the pending hold. Authorization moved it to Clearing. Subtracting Clearing again would count the reservation twice.':action==='pending'?'A hold reduces availability immediately. The credit in Customer and the corresponding assets in Vault have stayed put.':'The request was withdrawn before posting. The review hold still applies.'}</p>`;
+ <p>${!enough?'Decline the request. After the review hold, the request exceeds what Cedar can spend by '+tok(request-(incoming-review))+'. No partial reservation is allowed.':authorized?'Approval moves '+tok(clearing)+' from Customer to Clearing and ends the payment hold. Booked and Reserved both fall by the same amount. Cedar can still spend '+tok(free)+'. Subtracting Clearing again would count the same payment twice.':action==='pending'?'We set aside '+tok(held)+' for this payment. The full 50.00 TKN is still booked and in custody. Cedar can spend '+tok(free)+' elsewhere.':'Canceling the request removes the payment hold without a journal entry. '+(review?'The separate '+tok(review)+' review hold stays in place.':'Cedar can spend the full 50.00 TKN again.')}</p>`;
 }
 function holdsLab(){
  const redraw=()=>$('#hold-state').innerHTML=holdResult();
- return `<p>Start with 50.00 TKN, or 5,000 base units. Apply a review hold first. Then see whether a new request, including its fee budget, fits.</p>
+ return `<p>Start with 50.00 TKN. Cedar requests a payment of 20.00 TKN and allows up to 0.25 TKN for the network fee. That means setting aside <b>20.25 TKN</b>. Try <b>Authorize</b> and watch Booked and Reserved change together. Then try a separate review hold.</p>
  ${slider('reviewSize','Existing review hold',0n,incoming,25n,0n,redraw)}
  ${slider('request','New request with fee budget',25n,incoming,25n,paymentTotal,redraw)}
  ${choices('Hold',[['pending','Place hold'],['post','Authorize'],['cancel','Cancel before posting']],lessonState.Hold||'pending')}
@@ -2772,21 +2965,24 @@ function holdsLab(){
  <button class="text" data-act="hold-defaults">${icon('undo',16)} Restore example</button>`;
 }
 function availabilityChapter(){
- return `<p>A payment asks two different questions. How much does the firm owe Cedar? How much may Cedar commit to a new payment right now?</p>
+ return `<p>We owe Cedar 50.00 TKN. If we set aside 20.25 TKN for a payment, Cedar can spend only 29.75 TKN elsewhere. No tokens have left custody yet.</p>
+ <p><b>Booked</b> is the amount in the Customer account. <b>Reserved</b> is the part of it held for a pending payment. <b>Review</b> is a separate hold while we investigate a concern. What remains is <b>available</b>.</p>
  ${formula('Available = booked − reserved − review')}
  ${lab('Wallet simulator','Which units are free?',widget('holds',holdsLab))}
- ${section('A promise becomes a posting',`<p>The reservation for TRF-073 covers 20.00 TKN of principal and 0.25 TKN in possible fees. In base units, that is 2,000 plus 25. A pending hold is a control on the existing booked balance. Approval moves that much of the claim to Clearing.</p>
+ ${section('A promise becomes a posting',`<p>Return to the original example with no review hold. Approval moves 20.25 TKN from Customer to Clearing, where it waits for payment. The wallet removes the hold at the same time. We still owe 50.00 TKN in total, split between Customer (29.75) and Clearing (20.25).</p>
+ ${formula('Before approval · 50.00 − 20.25 = <b>29.75 TKN</b><br>After approval · 29.75 − 0.00 = <b>29.75 TKN</b>')}
+ <p>Compare what the <b>custodian</b> actually holds, what <b>Vault</b> records in our ledger and what is <b>available</b> to Cedar. The last row shows the unused 0.10 TKN coming back when we record the payment.</p>
  ${tableOfMoves([['IN 10','After release'],['OUT 03','Pending hold'],['OUT 06','After approval'],['OUT 14','Settled']])}
- <p>A formal restriction moves a liability to a separate ledger account. A review hold can instead reduce what is available while keeping the claim booked. Never apply both restrictions to the same units.</p>${chapterLink(7,'/review','Trace a review on a shared receipt')}`)}
+ <p>A <b>review hold</b> keeps the tokens in Customer and limits spending. A <b>restriction</b> moves the amount we owe into a separate Restricted account. Applying both to the same tokens would count them twice.</p>${chapterLink(7,'/review','Trace a review on a shared receipt')}`,'approval')}
  ${lab('Concurrency test','Two requests arrive together',widget('race',race))}
  ${section('What belongs in a hold record?',`<p>The example stores one current hold per instruction. In a system with several overlapping holds, give each a unique identity, owner, source, amount, lifecycle and release authority. Reconcile the wallet’s aggregate against live holds. A timeout should not silently release a hold while a payment can still execute.</p>`)}`;
 }
 function race(){
  const first=lessonState.Order||'A',a=first==='A'?3100n:2600n,b=5700n-a;
- return `<p>A requests 3,100 units. B requests 2,600. Either fits alone. Together they need 700 more than the 5,000 available.</p>
+ return `<p>Two payment requests arrive for the same 50.00 TKN. A needs 31.00 TKN. B needs 26.00 TKN. Either fits alone. Together they need 7.00 TKN more than Cedar can spend. A lock lets one request finish its check before the next starts.</p>
  ${choices('Order',[['A','A locks first'],['B','B locks first']],first)}
- ${pathDiagram([['Read under lock','5,000 free'],['Accept '+first,fmt(a)+' reserved','active'],['Recheck '+(first==='A'?'B':'A'),fmt(b)+' requested against '+fmt(incoming-a)+' free','halt']],'Competing holds')}
- <p>A stale read could approve both. Serialize on the same wallet or use an atomic conditional update. Only one reservation succeeds, and the other caller sees the remaining balance.</p>`;
+ ${pathDiagram([['Check the wallet','50.00 TKN free'],['Accept '+first,tok(a)+' reserved','active'],['Decline '+(first==='A'?'B':'A'),tok(b)+' requested with only '+tok(incoming-a)+' free','halt']],'Competing holds')}
+ <p>If both requests read the original balance, both could pass. Recheck the balance under the same wallet lock or use a single database update that succeeds only if enough is still available.</p>`;
 }
 
 
@@ -2827,44 +3023,46 @@ function presets(id,items){
 }
 document.addEventListener('input',e=>{if(Object.hasOwn(sliders,e.target.id))setRange(e.target)});
 function points(list){return list.map(([title,body],i)=>`<div class="waypoint"><i>${pad(i+1)}</i><h3>${title}</h3><p>${body}</p></div>`).join('')}
-function tableOfMoves(ids){
+function tableOfMoves(ids,summary=false){
+ const keys=['At custodian','Vault','Available'];
+ if(!summary)keys.push('Booked','Reserved','Clearing');
  const rows=ids.map(([key,label])=>{
-   const i=milestones[key],s=balanceSet(states[i]);
-   return [`<a href="${chapterHref(i)}">${label}</a>`,...['Booked','Reserved','Clearing','Restricted','Available'].map(k=>tokenAmount(s[k]))];
+   const i=milestones[key],s=checkpointFigures(i);
+   return [`<a href="${chapterHref(i)}">${label}</a>`,...keys.map(k=>tokenAmount(s[k]))];
  });
- return scrollTable(['Balances in TKN','Booked','Reserved','Clearing','Restricted','Available'],rows,'Wallet checkpoints in TKN','values');
+ return scrollTable(['Step · TKN',...keys],rows,'Wallet checkpoints in TKN','values stack checkpoints');
 }
 function journalFor(path){
  const p=paths[path],end=states[last(path)];
  return journal(end,end.entries.slice(stateAt(p.parent).entries.length));
 }
 function inboundChapter(){
- return sequenceView('receive',selectedStep)+
+ return (printMode?'':'<p>The custodian first confirms the tokens arrived. We then record the deposit in Vault. Only after review can Cedar spend it. Watch the first row of balances at steps <b>04, 06 and 09</b>.</p>')+sequenceView('receive',selectedStep)+
  section('When can Cedar spend it?',`<p>A digital transfer in (DTI) starts when a custodian reports activity. The fictional network Bay calls its asset TKN. Follow RCP-007, a receipt that delivers 50.00 TKN to Cedar, through three decisions.</p>
- ${figure('Amounts are in base units. The claim changes classification at release. Only the first entry changes the quantity in Vault.',pathDiagram([['Observe RCP-007','A notification triggers a lookup.'],['Confirm · ENT-010','5,000 in Clearing','dark'],['Screen','Evidence proves clearance.'],['Release · ENT-020','5,000 available','active']],'Deposit flow'))}
+ ${figure('The custodian receives the tokens once. Releasing them changes what Cedar can spend.',pathDiagram([['04 · Confirm','50.00 TKN at custodian'],['06 · Record','50.00 TKN in Clearing','dark'],['08 · Approve','Review passes'],['09 · Release','50.00 TKN available','active']],'Deposit flow'))}
  ${points([
  ['Who owns the destination?','Fetch the authenticated transaction. Match network, asset and destination to a trusted wallet registry. A name in a notification cannot decide the owner. <code>Bay/RCP-007/2</code> identifies the network, transaction and movement index. For a token contract include its canonical asset identity, too.'],
- ['Has the network finalized the receipt?','Bay reports a finalized checkpoint. Confirm the amount and the recipient’s output. At step 06 the ledger recognizes assets in Vault and an equal claim in Clearing. The provider might control those units before this commit.'],
- ['May the owner use it?','Screen the origin and transaction activity. Check that the decision covers this payment. The release increases Customer and the booked wallet balance together. A separate $1 fee becomes receivable in USD.']
+ ['Has the network finalized the receipt?','Bay reports a finalized checkpoint. Confirm the amount and the recipient’s output. At step 06 the ledger recognizes assets in Vault and an equal claim in Clearing. In this example, the custodian already holds the tokens at step 04.'],
+ ['May the owner use it?','Screen the origin and transaction activity. Check that the decision covers this payment. On release, Customer and the wallet both rise by 50.00 TKN. Cedar owes a separate $1.00 service fee.']
  ])}
  ${note('Choose a finality policy per network.','Some networks expose a finalized block. Others require a risk-based confirmation threshold. Track block identity and evidence, and define what happens if accepted history changes. An observation without sufficient finality remains unposted in this design.')}`)+
- section('Check the three entries',`<p>PRC-001 records $25.00 per TKN. Both TKN entries use PRC-001, so the receipt has a reference value of $1,250. The firm bills service fees separately. All 5,000 units reach Cedar.</p>
+ section('Check the three entries',`<p>PRC-001 records $25.00 per TKN. Both TKN entries use PRC-001, so the receipt has a reference value of $1,250. The firm bills service fees separately. All 50.00 TKN (5,000 base units) become available to Cedar.</p>
  ${journalFor('receive')}${rowsButton(milestones['IN 09'],'See all six tables at release')}
- ${tableOfMoves([['IN 03','03 · Create'],['IN 06','06 · Confirm'],['IN 08','08 · Approve'],['IN 09','09 · Release']])}
+ ${tableOfMoves([['IN 03','03 · Identify'],['IN 04','04 · Confirm'],['IN 06','06 · Record'],['IN 08','08 · Approve'],['IN 09','09 · Release']])}
  <p>For a deposit that fails screening, inspect the alternative decisions. Each branch starts before release.</p>
  <div class="actions">${chapterLink(7,'/receive-lock','Restrict the deposit')}${chapterLink(7,'/return','Return it to the sender')}</div>`);
 }
 function outboundChapter(){
- return sequenceView('send',selectedStep)+section('One payment, three commitments',`<p>A digital transfer out (DTO) can fail at several points. What we can safely undo depends on who has authority to move the asset.</p>
- ${figure('Amounts are in base units. The hold affects availability. Approval changes the ledger. Settlement records what the network consumed.',pathDiagram([['Hold','2,025 reserved'],['Authorize · ENT-030','2,025 in Clearing','dark'],['Submit','Wait for final evidence'],['Settle · ENT-060','2,985 available','active']],'Payment sequence'))}
+ return (printMode?'':'<p>The wallet sets aside 20.25 TKN for the payment and its maximum fee. At <b>step 12</b>, check what left the custodian. At <b>step 14</b>, see how the ledger catches up and Cedar gets the unused 0.10 TKN back.</p>')+sequenceView('send',selectedStep)+section('One payment, three decisions',`<p>When a digital transfer out (DTO) stops, what can we safely undo?</p>
+ ${figure('The hold limits spending. Approval moves the claim to Clearing. The receipt tells us what left custody.',pathDiagram([['03 · Hold','20.25 TKN reserved'],['06 · Approve','20.25 TKN in Clearing','dark'],['12 · Confirm','20.15 TKN left custody'],['14 · Settle','29.85 TKN available','active']],'Payment sequence'))}
  ${points([
  ['Before approval','Bind the authenticated customer, destination and amount. An independent reviewer approves the exact request. If they decline it, release the pending hold. No payment movement was posted.'],
- ['Before dispatch','Consume the hold exactly once and debit Customer. Recheck the destination and current restrictions. If the payment stops, prove it cannot execute before reversing the reservation. A timeout cannot supply that proof.'],
- ['After external movement','Match the transaction, destination, principal, finality and paid fee with the original instruction. If monitoring raises an alert, investigate. Confirmed consumption still belongs on the books.']
+ ['Before sending','Replace the hold with a debit to Customer and a credit to Clearing. Recheck the destination and restrictions. If the payment stops, prove that it cannot go through before restoring the balance. A lost reply alone cannot prove that.'],
+ ['After the tokens leave','Check the final receipt against the original instruction. Match the destination, amount sent (the principal) and actual network fee. Investigate any alert and record what left custody.']
  ])}
- ${tableOfMoves([['OUT 03','03 · Hold'],['OUT 06','06 · Authorize'],['OUT 11','11 · In flight'],['OUT 12','12 · Confirmed'],['OUT 14','14 · Settle']])}
- ${note('Compare steps 12 and 14.','The network has consumed 2,015 units while the ledger still carries 2,025 in Clearing. The 10-unit difference is 0.10 TKN. At the earlier cutoff, the full external outflow is a timing item. Step 14 records the actual fee, releases the excess and accrues the service fee.')}`)+
- section('Read the outgoing journal',`<p>PRC-002 values authorization at $26.00 per TKN. PRC-003 values settlement at $24.50. Fee claims reach $2.25. Neither the $1 deposit fee nor the $1.25 payment fee reduces the network balance.</p>
+ ${tableOfMoves([['OUT 03','03 · Hold'],['OUT 06','06 · Approve'],['OUT 11','11 · In flight'],['OUT 12','12 · Confirmed'],['OUT 14','14 · Settle']])}
+ ${note('Compare steps 12 and 14.','At step 12 the custodian holds 29.85 TKN. Vault still shows 50.00 TKN because the 20.15 TKN payment and network fee have yet to post. At step 14 we record that outflow. Of the 20.25 TKN in Clearing, the unused 0.10 TKN becomes available again.')}`)+
+ section('Read the outgoing journal',`<p>PRC-002 values authorization at $26.00 per TKN. PRC-003 values settlement at $24.50. Cedar now owes $1.00 for the deposit plus $1.25 for the payment, a total of $2.25 in Fee claims. These service fees leave the TKN balance unchanged.</p>
  ${journalFor('send')}${rowsButton(milestones['OUT 14'],'Inspect the settlement commit')}
  <p>Compare a stop before submission with a confirmed payment that costs more than expected.</p>
  <div class="actions">${chapterLink(7,'/cancel','Cancel before dispatch')}${chapterLink(6,'','Test the network fee')}</div>`);
@@ -2874,12 +3072,12 @@ function feeResult(){
  const status=over?'Reconcile':'Exact reserve';
  const next=over?incoming-paymentTotal:incoming-spent;
  const items=over?[['Budget',budget,1],['Overrun',-delta,2]]:[['Paid',actual,1],['Unused',delta,0]];
- const rows=lines.map(([id,side,amount])=>[side,id+' · '+labels[id],fmt(amount)]);
+ const rows=lines.map(([id,side,amount])=>[side==='DR'?'Debit':'Credit',labels[id]+' · '+id,tok(amount),fmt(amount)]);
  return `<div class="bar-title"><b>Network fee budget</b>${badge(over?'orange':'green',delta>0n?'Return excess':status)}</div>${meter(items)}
- ${tokenMetrics([['Chain consumption',spent],['At custodian',incoming-spent],['Vault after',over?incoming:next,over?'risk':''],['Available after',next,over?'':'highlight']])}
- ${over?note('The network already spent '+tok(spent)+'.','The fee exceeds the limit by '+tok(-delta)+' ('+fmt(-delta)+(-delta===1n?' base unit':' base units')+'). Leave 20.25 TKN in Clearing and escalate. There is no automatic settlement, refund, reversal or new service fee in this exception. Track the full unposted outflow as a timing item. Repeating the same calculation cannot fund the overrun.','warn'):
- `<p>${tok(paymentTotal)} reserved − ${tok(spent)} consumed = <b>${tok(delta)} returned.</b> ${delta?'Credit the unused fee budget directly to Customer.':'The two legs balance exactly. Skip the refund line. Zero postings are forbidden.'}</p>
- ${scrollTable(['Side','Account','TKN base units'],rows,'Balanced TKN settlement')}
+ ${tokenMetrics([['Left custody',spent],['At custodian',incoming-spent],[over?'Vault before posting':'Vault after',over?incoming:next,over?'risk':''],[over?'Wallet before review':'Available after',next,over?'':'highlight']])}
+ ${over?note('Two differences need attention.','The fee is <b>'+tok(-delta)+' over budget</b>. The full <b>'+tok(spent)+' left custody</b> and has yet to post. Track that entire outflow as a timing item. The wallet still shows its earlier calculation. Leave 20.25 TKN in Clearing for review. Do not automatically charge Cedar, settle, refund, reverse or add a service fee.','warn'):
+ `<p>${tok(sendQty)} sent + ${tok(actual)} network fee = <b>${tok(spent)} out.</b></p><p>${tok(paymentTotal)} set aside − ${tok(spent)} spent = <b>${tok(delta)} unused.</b> ${delta?'Credit the unused fee budget directly to Customer.':'There is nothing to return. The debit and credit already balance, so we leave out the zero line.'}</p>
+ ${scrollTable(['Side','Account','Amount','Base units'],rows,'Balanced TKN settlement','stack entry-lines')}
  <p class="fine">The same commit earns $1.25 in USD by debiting Fee claims and crediting Fee income. Clearing ends at zero.</p>`}`;
 }
 function valuation(){
@@ -2889,33 +3087,33 @@ function valuation(){
  const cents=sendQty*rate/tknUnits,diff=cents-baseline;
  return `${metrics([['Fixed quantity','20.00 TKN'],['At PRC-002',usd(baseline)],['At test price',usd(cents),'highlight'],['Change from PRC-002',(diff<0n?'−':'+')+usd(abs(diff))]])}
  ${formula(tok(sendQty)+' × '+usd(rate)+' per TKN = <b>'+usd(cents)+'</b><br>2,000 × '+fmt(rate)+' ÷ 100 = <b>'+fmt(cents)+' cents</b>')}
- <p>The payment still sends 2,000 base units. The refund depends on the network fee. The test price changes the reference value of the principal only.</p>`;
+ <p>The recipient still gets 20.00 TKN (2,000 base units). The price changes the dollar value of those tokens. The network fee determines how much of the budget Cedar gets back.</p>`;
 }
 function settlementChapter(){
  const redraw=()=>$('#fee-result').innerHTML=feeResult();
  const reprice=()=>$('#valuation').innerHTML=valuation();
- return lab('Fee simulator','What if the network charges more?',`<p>Start at authorization. Cedar has 29.75 TKN available. The 20.25 TKN in Clearing includes a fee budget of 0.25 TKN. Compare the actual fee with the approved budget. The journal records each 0.01 TKN as one base unit.</p>
+ return section('Which amount changes the wallet?',`<p>We use three numbers to record this payment. Only the network fee increases the number of tokens we need to send 20.00 TKN.</p>
+ ${scrollTable(['Measure','Original amount','What it means'],[['Price','$24.50 per TKN','We use this rate to report the dollar value of the tokens.'],['Network fee','0.15 TKN','The network takes this amount. A total of 20.15 TKN leaves custody.'],['Service fee','$1.25','The firm earns this amount and adds it to Cedar’s dollar invoice.']],'Distinct prices and fees','stack measures')}`)+
+ lab('Fee simulator','What if the network charges more?',`<p>Start at authorization. Cedar has 29.75 TKN available. The 20.25 TKN in Clearing includes a fee budget of 0.25 TKN. Compare the actual fee with the approved budget. The journal records each 0.01 TKN as one base unit.</p>
  ${slider('actual','Actual network fee in TKN',0n,40n,1n,paid,redraw)}
- ${presets('actual',[['No fee',0],['Original · 0.15',15],['Exact · 0.25',25],['Overrun · 0.30',30]])}
- <div id="fee-result" aria-live="polite">${feeResult()}</div>`)+
- section('Why the journal has a third line',`<p>The original payment consumed 2,015 units. ENT-060 debits the entire reservation. Split the credit between Vault and Customer and the entry balances. The 10-unit credit to Customer returns the unused budget.</p>
- ${figure('Original settlement in base units. Only 2,015 leave custody. The other 10 change the type of customer claim.',`<div class="split-map">
-  <div class="node dark"><span>DR · Clearing</span><strong>2,025</strong></div>
+ ${presets('actual',[['No network fee',0],['Original · 0.15',15],['Exact · 0.25',25],['Overrun · 0.30',30]])}
+ <div id="fee-result" aria-live="polite">${feeResult()}</div>${printMode?paperFeeComparison():''}`)+
+ section('Why the journal has a third line',`<p>In the original example, we clear all 20.25 TKN set aside for this payment. Only 20.15 TKN left custody. The remaining 0.10 TKN belongs back in Customer. The two credits together equal the debit.</p>
+ ${figure('In base units, the same entry reads 2,025 = 2,015 + 10. The wallet rises from 29.75 to 29.85 TKN.',`<div class="split-map">
+  <div class="node dark"><span>Debit · Clearing</span><strong>20.25 TKN</strong></div>
   <div class="map-fork"><b>ENT-060</b></div>
-  <div class="node"><span>CR · Vault</span><strong>2,015</strong></div>
-  <div class="node"><span>CR · Customer</span><strong>10</strong></div>
-  <div class="map-release"><b>+</b><span>Wallet mirror</span></div>
-  <div class="node active"><span>Now available</span><strong>2,985</strong></div>
+  <div class="node"><span>Credit · Vault</span><strong>20.15 TKN</strong></div>
+  <div class="node"><span>Credit · Customer</span><strong>0.10 TKN</strong></div>
+  <div class="map-release"><b>+</b><span>Wallet update</span></div>
+  <div class="node active"><span>Now available</span><strong>29.85 TKN</strong></div>
  </div>`)}
  ${rowsButton(milestones['OUT 14'],'Trace ENT-060 to its postings')}
- ${note('A design option for overruns.','A firm could fund a dedicated fee buffer and absorb a verified excess as an expense. For a fee of 30 units, debit Clearing for 2,025 units and network expense for 5. Credit Vault for 2,030. The firm needs 5 units of funding beyond customer backing or a separate replenishment. Never assume the customer owes the excess.','warn')}`)+
+ ${note('A design option for overruns.','A firm could fund a dedicated fee buffer and absorb a verified excess as an expense. For a 0.30 TKN fee, debit Clearing for 20.25 TKN and Network expense for 0.05 TKN. Credit Vault for 20.30 TKN. The firm would need its own 0.05 TKN to cover the excess. Never assume Cedar owes it.','warn')}`,'settlement-entry')+
  lab('Valuation','Does the price change the refund?',`<p>Consider a different settlement quote. PRC-002 stays fixed at $26.00 per TKN. Stored prices use cents per whole asset.</p>
  ${slider('price','Settlement quote',1000n,4500n,1n,2450n,reprice,'USD / TKN')}
  ${presets('price',[['Original · $24.50',2450],['Match PRC-002',2600]])}
  <div id="valuation" aria-live="polite">${valuation()}</div>`)+
- section('Three different numbers',`
- ${scrollTable(['Measure','Original value','Treatment'],[['Price','PRC-003 · 2,450 cents/TKN','A reference for valuation. Preserve the price on each posting.'],['Network','15 units','Included in the credit to Vault. The network charged it.'],['Service','125 cents','A USD receivable and USD income. Collect separately.']],'Distinct prices and fees')}
- <p>Keep the numerator and denominator as integers until the reporting boundary. The 15-unit network fee is 0.15 TKN. At $24.50 per TKN, its unrounded value is $3.675. A policy of rounding half up to cents would display $3.68. Keep the original units and price for independent checks.</p>
+ section('How much is the network fee in dollars?',`<p>At $24.50 per TKN, the original fee is worth 0.15 × $24.50 = $3.675. Rounding half up for a report gives $3.68. This is a way to express the same fee in dollars. Cedar does not pay an extra $3.68.</p><p>Preserve the original 15 base units and the price of 2,450 cents per TKN. Keep whole numbers in the calculation until you need a rounded result for a report.</p>
  <details><summary>Could settlement use two entries instead?</summary><p>Yes. One entry could debit Clearing for the outgoing 2,015 and credit Vault. A second would debit Clearing for 10 and credit Customer. This makes refunds easier to query separately. Both designs require atomic completion and an updated wallet balance.</p></details>`);
 }
 
@@ -2932,16 +3130,28 @@ function decisionsChapter(){
  const options=branchGroups.map(([label,ids])=>`<optgroup label="${label}">${ids.map(id=>`<option value="${id}" ${path===id?'selected':''}>${descriptions[id]}</option>`).join('')}</optgroup>`).join('');
  const rows=alternatives.map(id=>{
   const end=states[last(id)],s=balanceSet(end),f=paths[id];
-  return [`<a href="${url(7,'/'+id)}">${descriptions[id]}</a>`,steps[f.parent].key,fmt(s.Restricted),fmt(s.Reserved),fmt(s.Review),fmt(s.Available),usd(s['Fees (USD)']-ledger(stateAt(f.parent),'ACC-120'))];
+  return [`<a href="${url(7,'/'+id)}">${descriptions[id]}</a>`,steps[f.parent].key,tokenAmount(compareInventory(last(id)).outside),tokenAmount(s.Available),tokenAmount(s.Restricted),tokenAmount(s.Reserved),tokenAmount(s.Review),usd(s['Fees (USD)']-ledger(stateAt(f.parent),'ACC-120'))];
  });
+ const outcomes=[
+  ['receive-lock','The tokens stay with the custodian. We still owe Cedar 50.00 TKN.'],
+  ['return','The custodian sends all 50.00 TKN back to the sender after a separate authorization.']
+ ].map(([id,why])=>{
+  const i=last(id),s=checkpointFigures(i);
+  return [`<a href="${chapterHref(i)}">${descriptions[id]}</a>`,tok(s['At custodian']),tok(s.Available),why];
+ });
+ const intro=`<p>Start with the same 50.00 TKN deposit under review. In both endings Cedar can spend zero. <b>Where are the tokens?</b></p>
+ ${scrollTable(['After the decision','At custodian','Available','What happened'],outcomes,'Freeze or return the deposit','stack compare-endings')}
+ <p>A <b>freeze</b> prevents use. A <b>return</b> sends tokens back to the sender. If a payment never went out, a <b>refund</b> can restore Cedar’s ability to spend without moving tokens outside the firm.</p>`;
  const picker=`<div class="branch-picker"><div><label class="label" for="branch">Choose a path</label><select id="branch">${options}</select></div>
  <div><div class="branch-origin">Begins after <a href="${chapterHref(p.parent)}">${parent} · ${steps[p.parent].name}</a></div><p>${brief[path]}</p></div></div>
  ${sequenceView(path,selectedStep)}`;
  const comparison=`
- ${section('Choose a different ending',`<p>Follow the same customer through the alternatives below. Each path inherits the balances shown at its named starting point. Restricted units remain in custody. They do not contribute to availability.</p>
+ ${section('Choose a different ending',`<p>Each path goes back to its own starting point. Compare two ways of stopping a payment. Declining it before approval simply removes the hold. Canceling after approval moves 20.25 TKN from Clearing back to Customer. Both leave Cedar with 50.00 TKN to spend.</p>
  ${printMode?'':branchMap()}
- ${printMode?'':'<details><summary>Compare all 12 closing balances</summary>'}${scrollTable(['Outcome','Starts after','Restricted','Reserved','Review','Available','New fee'],rows,'Closing balances by branch','values')}
- <p class="fine">TKN base units, plus incremental service fees in USD. The release of a review hold preserves the earlier payment hold. The resumed payment includes its later settlement.</p>${printMode?'':'</details>'}`)}
+ ${printMode?'':'<details><summary>Compare all 12 closing balances</summary>'}
+ <p class="fine">Amounts are in TKN. “New fee” counts only the USD service fee earned on this path. A $0.00 here can leave the earlier $1.00 deposit fee on the invoice.</p>
+ ${scrollTable(['Outcome','Starts after','At custodian','Available','Restricted','Reserved','Review','New fee'],rows,'Closing balances by branch','values stack closings')}
+ <p class="fine">Lifting the review hold leaves 20.25 TKN reserved for the earlier payment. The resumed payment includes its later settlement.</p>${printMode?'':'</details>'}`)}
  ${section('Three controls that must agree',`
  ${points([
  ['The case decision','Record the decision, covered amount, approver and evidence. A release requires positive authority. A rejection does not automatically authorize a return. Without authority, keep the restriction in place.'],
@@ -2952,11 +3162,11 @@ function decisionsChapter(){
  <details><summary>Why release directly from Restricted?</summary><p>When the final destination is known, a single debit to Restricted and a credit to the destination describe the event. An alternative design first returns the claim to Clearing. That extra entry is useful if another decision is still pending. In the resume path Clearing preserves the payment commitment.</p></details>
  <details><summary>What if a payment is already final?</summary>
  <p>ENT-044 cancels a commitment before dispatch. Once RCP-008 has delivered the payment, a local reversal cannot retrieve the tokens. Preserve ENT-060 and require an independently confirmed incoming movement for any return.</p>
- <p>Suppose the recipient sends back the entire 20.00 TKN principal. The return is a new receipt linked to TRF-073. Apply the incoming finality and screening rules. At confirmation, debit Vault and credit Clearing for 2,000 units. At release, debit Clearing and credit Customer. Assume the return carries no service fee and the sender pays its network fee.</p>
- ${formula('2,985 + 2,000 = <b>4,985 units available to Cedar</b>')}
- <p>The difference from the original 5,000 units is the original 15-unit network fee. The $2.25 receivable stays unchanged unless a separate fee adjustment is authorized. If an initial deposit was credited to the wrong wallet, stop further spending, determine ownership and exposure, then use a linked correction. Never force a wallet below zero to make a discrepancy disappear.</p></details>`)}`;
- if(printMode)return comparison+alternatives.map(printSteps).join('');
- return picker+comparison;
+ <p>Suppose the recipient sends back the entire 20.00 TKN principal. The return is a new receipt linked to TRF-073. Apply the incoming finality and screening rules. At recognition, debit Vault and credit Clearing for 20.00 TKN (2,000 base units). At release, debit Clearing and credit Customer. Assume the return carries no service fee and the sender pays its network fee.</p>
+ ${formula('29.85 + 20.00 = <b>49.85 TKN available to Cedar</b>')}
+ <p>Cedar started with 50.00 TKN. The original network fee of 0.15 TKN accounts for the difference. The $2.25 receivable stays unchanged unless a separate fee adjustment is authorized. If an initial deposit was credited to the wrong wallet, stop further spending, determine ownership and exposure, then use a linked correction. Never force a wallet below zero to make a discrepancy disappear.</p></details>`)}`;
+ if(printMode)return intro+comparison+alternatives.map(printSteps).join('');
+ return intro+picker+comparison;
 }
 function branchMap(){
  const branches=[
@@ -2974,24 +3184,25 @@ document.addEventListener('change',e=>{
 const replayLog=[];
 function replaySandbox(){
  const existing=replayLog.some(r=>r[1]==='Commit ENT-010');
- return `<p>Start with an open TRF-042 and an empty Vault. Try sending the same finalized receipt twice. Then reuse the same key with one extra unit.</p>
- ${metrics([['Deliveries',replayLog.length],['Entries',existing?1:0],['Vault',existing?'5,000':'0'],['Clearing',existing?'5,000':'0','highlight']])}
+ return `<p>Start with an empty Vault. We expect 50.00 TKN for Cedar. Try <b>Interrupt before commit</b> to stop the save halfway through. Then deliver the receipt twice and try adding one base unit.</p>
+ ${metrics([['Deliveries',replayLog.length],['Entries',existing?1:0],['Vault',tok(existing?incoming:0n)],['Clearing',tok(existing?incoming:0n),'highlight']])}
  <div class="buttons">
  <button class="btn primary small" data-act="replay" data-value="valid">${existing?'Deliver again':'Deliver receipt'} ${icon('next',18)}</button>
  <button class="btn secondary small" data-act="replay" data-value="conflict">Add one unit</button>
- <button class="btn secondary small" data-act="replay" data-value="crash">Interrupt before commit</button>
+ <button class="btn secondary small" data-act="replay" data-value="crash" ${existing?'disabled aria-describedby="replay-reset"':''}>Interrupt before commit</button>
  <button class="text" data-act="replay" data-value="reset">${icon('undo',15)} Reset</button>
  </div>
+ ${existing?'<p class="fine" id="replay-reset">This entry has already been saved. Choose Reset to try an interruption before the save.</p>':''}
  ${replayLog.length?`<div aria-live="polite" class="answer ${replayLog.at(-1)[3]}">${replayLog.at(-1)[2]}</div>
- ${scrollTable(['#','Request','Result'],replayLog.slice(-5).reverse().map(([req,res],i)=>[replayLog.length-i,req,res]),'Latest five deliveries')}`:'<div class="hint">The key is TRF-042 / asset received. The original instruction binds 5,000 units to Cedar.</div>'}`;
+ ${scrollTable(['#','Request','Result'],replayLog.slice(-5).reverse().map(([req,res],i)=>[replayLog.length-i,tok(req),res]),'Latest five deliveries','replay-log')}`:'<div class="hint">We identify this deposit by the transfer TRF-042 and the event “asset received”. The expected amount is 5,000 base units.</div>'}`;
 }
 function replay(kind){
  const existing=replayLog.some(r=>r[1]==='Commit ENT-010');
  if(kind==='reset')replayLog.length=0;
- else if(kind==='conflict')replayLog.push(['5,001','Reject conflict','The amount disagrees with TRF-042. Block the write even if no entry has posted yet. Investigate the inconsistent evidence.','flag']);
- else if(existing)replayLog.push(['5,000','Reuse ENT-010','ENT-010 already matches. Return its receipt without entering the write phase. No new postings, even if the client missed the first reply.','pass']);
- else if(kind==='crash')replayLog.push(['5,000','Rollback','The transaction failed before commit. Neither posting survived. The next valid attempt can still commit once.','flag']);
- else replayLog.push(['5,000','Commit ENT-010','The first matching receipt commits two postings. Try delivering it again.','pass']);
+ else if(kind==='conflict')replayLog.push([incoming+1n,'Reject conflict','50.01 TKN does not match the 50.00 TKN we expected. Stop and investigate, even if the original entry has yet to post.','flag']);
+ else if(existing)replayLog.push([incoming,'Reuse ENT-010','The entry was saved, even if the reply was lost. Return the existing receipt for ENT-010. The balance stays at 50.00 TKN.','pass']);
+ else if(kind==='crash')replayLog.push([incoming,'Rollback','The save failed before commit. Neither posting survived. Deliver the same receipt again to record it once.','flag']);
+ else replayLog.push([incoming,'Commit ENT-010','One entry records both sides of the 50.00 TKN deposit. Try delivering the receipt again.','pass']);
  updateLab('replay');
 }
 const incidents=[
@@ -3018,8 +3229,11 @@ const incidents=[
 ];
 function answers(data,selected,action){
  const [title,question,opts,correct]=data;
- return `<h3>${title}</h3><p>${question}</p><div class="answer-options">${opts.map(([text],i)=>`<button class="choice ${selected===i?correct===i?'pass':'flag':''}" aria-pressed="${selected===i}" data-act="${action}" data-value="${i}"><span>${String.fromCharCode(65+i)}</span>${text}${selected===i?icon(i===correct?'check':'info',18):''}</button>`).join('')}</div>
- ${selected!==undefined?`<div role="status" class="answer ${correct===selected?'pass':'flag'}"><b>${correct===selected?'Correct.':'Look again.'}</b> ${opts[selected][1]}</div>`:''}`;
+ const graded=action==='exam-answer'&&selected!==undefined;
+ const missed=graded&&selected!==correct;
+ const solution=missed?`<div class="pass"><b>Correct answer · ${opts[correct][0]}</b><br>${opts[correct][1]}</div>`:'';
+ return `<h3>${title}</h3><p>${question}</p><div class="answer-options">${opts.map(([text],i)=>`<button class="choice ${selected===i?correct===i?'pass':'flag':''}" aria-pressed="${selected===i}" ${graded?'disabled':''} data-act="${action}" data-value="${i}"><span>${String.fromCharCode(65+i)}</span>${text}${selected===i?icon(i===correct?'check':'info',18):''}</button>`).join('')}</div>
+ ${selected!==undefined?`<div role="status" class="answer ${missed?'correction':correct===selected?'pass':'flag'}"><div><b>${correct===selected?'Correct.':graded?'Review this decision.':'Look again.'}</b> ${opts[selected][1]}</div>${solution}</div>`:''}`;
 }
 function incidentLab(){
  const i=Number(lessonState.Incident??0);
@@ -3027,7 +3241,7 @@ function incidentLab(){
 }
 function failureChapter(){
  return lab('Delivery simulator','Can the same receipt pay twice?',widget('replay',replaySandbox))+
- section('The boundary of a retry',`<p>A database can apply a single financial effect even when callers make many attempts. A practical design records an immutable intent, rejects conflicting payloads and returns the committed result for a matching duplicate.</p>
+ section('Did the save fail or did the reply get lost?',`<p>If the save failed, the entry is missing. If the reply was lost, the entry may already exist. Look up the original request. The same request can arrive many times and still change the balance just once. That property is called <b>idempotency</b>.</p>
  ${figure('A lost response after commit is different from a failed commit. Use the same key in either case.',pathDiagram([['Request','TRF-042 / asset received'],['Commit','ENT-010 + two postings','dark'],['Reply lost','Caller sees timeout','halt'],['Replay','Return existing ENT-010','active']],'Reply lost after commit'))}
  <p>Use a uniqueness constraint for the event and a lock or compare-and-set on the instruction. If two transactions race, the loser must retry and compare stored evidence. A key should bind the operation, owner, destination, asset, amount and expected proof. A key alone is not proof.</p>
  ${note('A separate external boundary.','The provider may accept a payment while your database is unavailable. A durable dispatch record, a stable provider request ID and a lookup by that ID are essential. If the provider cannot resolve an ambiguous outcome, preserve the reservation and escalate.')}
@@ -3039,63 +3253,83 @@ function failureChapter(){
 }
 
 
+// Price is in billionths of a fuel token. Each billionth contains a billion base units.
+const gasUsed=50000n,fuelBudget=3000000000000000n;
+const fuelCost=price=>gasUsed*price*1000000000n;
+const fuelAmount=n=>decimal(n,18,true)+' fuel';
 function gasResult(){
- const price=lessonState.gasPrice??21n,success=lessonState.Execution!=='revert';
- const sponsor=lessonState.Payer==='firm',gas=50000n*price*1000000000n,limit=3000000000000000n;
- const tokenRows=success?[['Voucher','DR','Customer · voucher','25,000'],['Voucher','CR','Vault · voucher','25,000']]:[];
- const gasRows=[['Fuel','DR',sponsor?'Network expense':'Customer · fuel',fmt(gas)],['Fuel','CR','Vault · fuel',fmt(gas)]];
+ const price=lessonState.gasPrice??21n,success=lessonState.Execution==='ok';
+ const sponsor=lessonState.Payer==='firm',gas=fuelCost(price);
+ const tokenRows=success?[['Voucher','Debit','Customer · voucher','250.00','25,000'],['Voucher','Credit','Vault · voucher','250.00','25,000']]:[];
+ const gasRows=[['Fuel','Debit',sponsor?'Network expense':'Customer · fuel',decimal(gas,18,true),fmt(gas)],['Fuel','Credit','Vault · fuel',decimal(gas,18,true),fmt(gas)]];
+ const spare=fuelBudget-gas;
  return `<div class="asset-pair">
-  <div><small>Voucher · 2 decimals</small><strong>${success?'250.00':'0.00'} sent</strong><span>${success?'25,000 units':'Execution reverted'}</span></div>
-  <div><small>Fuel · 18 decimals</small><strong>${decimal(gas,18,true)} paid</strong><span>${fmt(gas)} fuel units</span></div></div>
- ${scrollTable(['Asset','Side','Account','Base units'],[...tokenRows,...gasRows],'Final quantity entries for each asset')}
- <p>${success?'The voucher quantity moved.':'The voucher never moved. Release its reservation.'} The network still consumed ${fmt(gas)} fuel units. ${sponsor?'The firm uses its own separately funded fuel inventory and books a network expense.':'The customer had authorized a fuel budget of 0.003. Release the unused '+decimal(limit-gas,18,true)+' of that hold.'}</p>
- <p class="fine">This separate model uses availability holds up to finality. Consume or release those holds in the same commit as settlement. The table shows quantity entries only. Each asset balances independently.</p>`;
+  <div><small>Vouchers sent</small><strong>${success?'250.00':'0.00'}</strong><span>${success?'25,000 base units':'Transfer failed'}</span></div>
+  <div><small>Fuel paid by ${sponsor?'the firm':'Cedar'}</small><strong>${decimal(gas,18,true)}</strong><span>${fmt(gas)} fuel base units</span></div></div>
+ <p>${success?'The recipient got 250.00 vouchers.':'No vouchers left custody. Release the voucher hold. The network still did the work and charged for it.'} ${sponsor?'The firm pays from its own fuel inventory. Debit Network expense and credit Vault for the fuel used. Cedar owes no fuel.':'Cedar approved a budget of 0.003 fuel. '+(spare?'Release the unused '+fuelAmount(spare)+'.':'The whole fuel budget was used.')}</p>
+ ${formula('50,000 × '+fmt(price)+' billionths = <b>'+fuelAmount(gas)+'</b>')}
+ ${scrollTable(['Asset','Side','Account','Amount','Base units'],[...tokenRows,...gasRows],'Final quantity entries for each asset','stack gas-entries')}
+ <details><summary>Why is the number of base units so large?</summary><p>Vouchers use two decimal places. Fuel uses 18. One billionth of a fuel token contains 1,000,000,000 base units. Multiply 50,000 by ${fmt(price)} and then by 1,000,000,000 to get ${fmt(gas)} fuel base units.</p></details>
+ <p class="fine">In this example the wallet holds funds until the network result is final. Settle the used amount and release the unused amount together. Each asset balances separately.</p>`;
 }
 function gasLab(){
- return `<p>Cedar sends 250.00 vouchers. Each voucher has 100 base units, like TKN. This network charges fees in a different asset called fuel, which has 18 decimal places. The example fixes usage at 50,000 gas units. Each unit of gas costs a price expressed in billionths of a whole fuel token.</p>
- ${choices('Execution',[['ok','Successful execution'],['revert','Reverted execution']],lessonState.Execution??'ok')}
+ return `<p>Cedar tries to send 250.00 vouchers. The network measures its work in <b>gas</b> and collects payment in a different token called <b>fuel</b>. A failed transfer can still use gas. Try changing who pays.</p>
+ ${choices('Execution',[['revert','Failed (reverted)'],['ok','Successful execution']],lessonState.Execution??'revert')}
  ${choices('Payer',[['user','Customer pays gas'],['firm','Firm sponsors gas']],lessonState.Payer??'user')}
- ${slider('gasPrice','Effective gas price',1n,60n,1n,21n,()=>$('#gas-result').innerHTML=gasResult(),'billionths')}
- ${formula('50,000 × price × 1,000,000,000 = <b>fuel base units</b>')}
+ <p>This example uses 50,000 units of gas. Each unit costs a few billionths of a fuel token.</p>
+ ${slider('gasPrice','Price per gas unit',1n,60n,1n,21n,()=>$('#gas-result').innerHTML=gasResult(),'billionths of a fuel token')}
  <div id="gas-result" aria-live="polite">${gasResult()}</div>`;
 }
 function bookTransfer(){
  const external=lessonState.Rail==='external';
- return choices('Rail',[['internal','Internal book transfer'],['external','External transfer']],external?'external':'internal')+
- `<p>Cedar sends 20.00 TKN from the opening 50.00 TKN. ${external?'Use the original 0.15 TKN network fee. The recipient is outside this ledger.':'Rowan has an account at the same firm. Assume internal transfers are permitted after approval and have no service fee.'}</p>
- ${pathDiagram(external?[['Cedar','50.00 TKN held initially'],['External delivery','20.00 TKN + 0.15 TKN fee','dark'],['Custody','29.85 TKN left','active']]:[['Debit Cedar','20.00 TKN'],['Same commit','No network payment','dark'],['Credit Rowan','20.00 TKN','active']],'Internal versus external transfer')}
- ${metrics([['Cedar after',external?'29.85 TKN':'30.00 TKN'],['Rowan on book',external?'Outside':'20.00 TKN'],['Vault after',external?'29.85 TKN':'50.00 TKN','highlight']])}
- <p>${external?'The network receipt controls the actual quantity deducted. See the main withdrawal for its separate USD fee.':'Lock both wallets in stable order. Check restrictions and enough available balance. Debit Cedar’s Customer account and credit Rowan’s for 2,000 units each. Mirror both wallet balances. Avoid creating a second credit from a network notification.'}</p>`;
+ return `<p>Start with Cedar’s 50.00 TKN. Cedar wants Rowan to receive 20.00 TKN. Does the custodian need to send anything?</p>`+
+ choices('Rail',[['internal','Internal book transfer'],['external','External transfer']],external?'external':'internal')+
+ `<p>${external?'Rowan uses another firm. The custodian must send the tokens over the network.':'Rowan has an account at our firm. We change how much we owe each customer. We assume the transfer is approved and free of service fees.'}</p>
+ ${pathDiagram(external?[['Cedar','50.00 TKN to start'],['External delivery','20.00 TKN + 0.15 TKN fee','dark'],['Custody','29.85 TKN left','active']]:[['Debit Cedar','20.00 TKN less owed'],['One entry','No network payment','dark'],['Credit Rowan','20.00 TKN more owed','active']],'Internal versus external transfer')}
+ ${metrics([['Cedar after',external?'29.85 TKN':'30.00 TKN'],['Rowan here',external?'Outside':'20.00 TKN'],['Vault after',external?'29.85 TKN':'50.00 TKN','highlight']])}
+ <p aria-live="polite">${external?'The recipient gets 20.00 TKN and the network takes 0.15 TKN. Custody falls by 20.15 TKN. We invoice the $1.25 service fee separately.':'30.00 TKN owed to Cedar + 20.00 TKN owed to Rowan = 50.00 TKN. All 50.00 TKN stay with the custodian.'}</p>
+ ${external?'':'<details><summary>How do we keep both wallets in step?</summary><p>Lock both wallets in a consistent order. Check permissions and availability. Debit Cedar’s Customer account and credit Rowan’s for 20.00 TKN (2,000 base units) each. Update both wallets in the same commit. A later notification must never create a second credit.</p></details>'}`;
 }
 const bankPhases=[
- ['Unmatched','The bank reports a $625 credit but its reference is ambiguous. Record it once in an unallocated receipts account until ownership is resolved.',62500n,0n,0n,'Credit unallocated receipts'],
- ['Identified','Authenticated remittance details identify the recipient. Reclassify the claim to the customer’s USD clearing account while screening runs.',0n,62500n,0n,'Credit customer clearing'],
- ['Held','A possible match keeps the wire in Clearing. Save the review case. A retry cannot raise the bank asset again.',0n,62500n,0n,'No posting'],
- ['Released','The payment clears. Reclassify the claim to Customer and mirror 62,500 cents into the USD wallet.',0n,0n,62500n,'Credit customer balance']
+ ['Unmatched','The bank’s reference is unclear. Record the receipt once and wait for proof of who should receive it.',62500n,0n,0n,'Unallocated receipts'],
+ ['Identified','Verified payment details identify the recipient. Move the amount we owe to their USD Clearing account during review.',0n,62500n,0n,'Customer clearing'],
+ ['Held','The reviewer needs more time. Leave $625.00 in Clearing and save the reason. There is no new money to record.',0n,62500n,0n,'No posting'],
+ ['Released','Review passes. Move $625.00 from Clearing to Customer. The wallet now shows $625.00 available.',0n,0n,62500n,'Customer balance']
 ];
+const wireIntro='<p>A <b>$625.00 credit</b> appears on the bank statement. Here is the same deposit from two perspectives.</p>';
+function wirePerspective(){
+ return wireIntro+scrollTable(['Whose books?','What increased?','Entry for that increase'],[
+  ['The bank’s','The amount the bank owes our firm. That is a liability for the bank.','Credit $625.00'],
+  ['Our firm’s','The amount we have at the bank. That is an asset for us.','Debit Bank asset $625.00']
+ ],'Two views of one bank deposit','stack')+
+ '<p>Our matching credit goes to <b>Unallocated receipts</b> until we know who should receive the money. We use a separate USD wallet and assume no service charge.</p>';
+}
+function bankEntries(i){
+ return scrollTable(['Step','Debit','Credit','Each side'],bankPhases.slice(0,i+1).map(([label,,,,,credit],k)=>[label,['Bank asset','Unallocated receipts','None','Customer clearing'][k],k===2?'None':credit,k===2?'No posting':'$625.00']),'Bank wire postings','stack worked-entry');
+}
 function wireLab(){
- const i=Number(lessonState.Wire??0),[title,why,u,c,a,leg]=bankPhases[i];
- return `<p>Use a separate USD wallet and a bank statement as evidence. This design records unmatched receipts immediately in a control account. It assumes no service charge.</p>
+ const i=Number(lessonState.Wire??0),[title,why,u,c,a]=bankPhases[i];
+ return `${wirePerspective()}
  ${choices('Wire',bankPhases.map(([label],k)=>[k,label]),i)}
  ${metrics([['Bank asset','$625.00'],['Unallocated',usd(u)],['Clearing',usd(c)],['Available',usd(a),'highlight']])}
- <p><b>${title}.</b> ${why}</p>${scrollTable(['Step','Debit','Credit','USD cents'],bankPhases.slice(0,i+1).map(([label,,,,,credit],k)=>[label,['Bank asset','Unallocated receipts','None','Customer clearing'][k],credit.replace('Credit ',''),k===2?'None':'62,500']),'Bank wire postings')}
- <p class="fine">Use the bank account and bank transaction reference as a stable identity. Resolving a memo changes the allocation of the claim. It cannot produce a second bank credit.</p>`;
+ <p aria-live="polite"><b>${title}.</b> ${why}</p>${bankEntries(i)}
+ <p class="fine">The same $625.00 (62,500 cents) appears throughout. Match the bank account and transaction reference to avoid recording it twice. Once we identify the recipient, only the account for the claim changes.</p>`;
 }
 function assetsChapter(){
- return lab('Multi-asset simulator','Who pays when a token transfer fails?',widget('gas',gasLab))+
- section('Asset identity precedes arithmetic',`<p>A symbol is a display label. A canonical asset identity distinguishes the network and issuing contract or native asset. Treat a bridged version as a different asset unless a documented process proves conversion and settlement.</p>
+ return lab('Two routes','Does the money leave the firm?',widget('rail',bookTransfer))+
+ lab('Bank transfer','Why is the bank’s credit our debit?',widget('wire',wireLab))+
+ lab('Two different assets','Who pays when a token transfer fails?',widget('gas',gasLab))+
+ section('How to identify the right asset',`<p>A payment <b>rail</b> is the system that moves the money. Different systems use different evidence. Two tokens can share a symbol. Check the network and the issuing contract or native currency before adding balances. Treat a bridged token on another network separately until you can prove the conversion and settlement.</p>
  ${scrollTable(['Rail','Movement key','Finality evidence'],[
  ['Output-based chain','Network, transaction and output index','Canonical block and applicable depth'],
  ['Token contract','Network, contract, transaction and event index','Successful receipt and final block, matched to the transfer event'],
  ['Internal book','Instruction and both wallet identities','Atomic journal batch'],
  ['Bank wire','Bank account and immutable transaction reference','Booked statement item and bank-specific return rules']
- ],'Unique identity by rail')}
- <p>Use an integer type wide enough for the largest supply and all intermediate multiplication. At 18 decimals, even ten whole tokens exceed signed 64-bit storage. Keep precision in asset metadata and version it explicitly. Never infer it from price.</p>`)+
- lab('Two routes','Same destination amount, different books',widget('rail',bookTransfer))+
- lab('Bank transfer','An inbound wire with an ambiguous memo',widget('wire',wireLab))+
- section('What if the customer trades between assets?',`<p>Suppose the firm acts as principal, takes 1.00 TKN from Cedar and owes $25.00 in return. Assume the firm has separately funded USD inventory and both legs are authorized. Here is the quantity view at execution.</p>
- ${scrollTable(['Book','Debit','Credit','Each side'],[['TKN','Cedar liability','Firm trading account','100 units'],['USD','Firm trading account','Cedar liability','2,500 cents']],'Conversion at a contracted price')}
- <p>Commit both balanced entries with a common trade ID and agreed terms. These internal reclassifications change which party owns the claim. They do not by themselves move external assets. Reconcile the firm’s open positions, inventory and subsequent external settlement separately.</p>`);
+ ],'Unique identity by rail','stack')}
+ <details><summary>How much storage does a balance need?</summary><p>Use an integer type wide enough for the largest supply and all intermediate multiplication. At 18 decimals, even ten whole tokens exceed signed 64-bit storage. Record each asset’s precision and keep its history. Never infer it from price.</p></details>`)+
+ section('What if the customer trades between assets?',`<p>Cedar sells 1.00 TKN to our firm for $25.00. We now owe Cedar one fewer token and $25.00 more. Assume the firm has its own dollars and both sides agreed to the trade.</p>
+ ${scrollTable(['Book','Debit','Credit','Each side'],[['TKN','Cedar liability','Firm trading account','1.00 TKN (100 units)'],['USD','Firm trading account','Cedar liability','$25.00 (2,500 cents)']],'Conversion at a contracted price','stack worked-entry')}
+ <p>Each entry balances in its own currency. Save both under the same trade ID with the agreed terms. No assets leave custody at this step. Check the firm’s own holdings and any later external payments separately.</p>`);
 }
 
 
@@ -3146,7 +3380,7 @@ function reconciliationLab(){
  ${layerReport(checks)}
  ${errors.length?`<details class="failed-checks"><summary>Inspect ${errors.length} failed check${errors.length===1?'':'s'}</summary><ul>${errors.map(m=>'<li>'+m+'</li>').join('')}</ul></details>`:''}
  <h3>Compare the account totals</h3>
- ${scrollTable(['Account','Unit','Debits','Credits','Rebuilt','Stored','Difference'],rows.map(r=>[r.id+' · '+r.name,r.asset==='USD'?'cents':'units',fmt(r.dr),fmt(r.cr),fmt(r.derived),fmt(r.total),`<b class="${r.total===r.derived?'green-text':'orange-text'}">${signed(r.total-r.derived)}</b>`]),'Rebuilt versus cached balances','values')}
+ ${scrollTable(['Account','Unit','Debits','Credits','Rebuilt','Stored','Difference'],rows.map(r=>[r.id+' · '+r.name,r.asset==='USD'?'cents':'units',fmt(r.dr),fmt(r.cr),fmt(r.derived),fmt(r.total),`<b class="${r.total===r.derived?'green-text':'orange-text'}">${signed(r.total-r.derived)}</b>`]),'Rebuilt versus cached balances','values stack')}
  <p class="fine">Difference = stored − rebuilt. A credit-normal balance is credits minus debits. A debit-normal balance is debits minus credits.</p>
  ${metrics([['Customer · ACC-220',fmt(ledger(db,'ACC-220'))],['Wallet booked',fmt(a.booked),kind==='mirror'?'risk':''],['Reserved',fmt(a.reserved),kind==='pending'?'risk':''],['Available',fmt(available(a))]])}
  <h3>Trace the contributing postings</h3>
@@ -3160,7 +3394,7 @@ function postingTrail(db,row){
   const delta=l.side===row.normal?l.amount:-l.amount;balance+=delta;
   return [l.id,l.entry_id,findRow(db,'entries',l.entry_id).event,l.side,signed(delta),fmt(balance)];
  });
- return lines.length?scrollTable(['Posting','Entry','Event','Side','Effect','Running balance'],lines,'Contributing postings','values posting-trail'):'<p>This account has no postings. Its opening balance is zero.</p>';
+ return lines.length?scrollTable(['Posting','Entry','Event','Side','Effect','Running balance'],lines,'Contributing postings','values posting-trail stack'):'<p>This account has no postings. Its opening balance is zero.</p>';
 }
 const timing=[
  ['RCP-012','Final deposit, still unposted',300n,true,'Add 300. The custodian has received the deposit and Vault has yet to record it.'],
@@ -3342,7 +3576,7 @@ function shortfallChapter(){
  section('Reconstruct the receipt',`<p>Follow the 5,000 units on the receipt. Subtract what the recipient received and the change that came back to our address. The network kept the remainder.</p>
  ${figure('Payment RCP-008 in the alternate case. The fee is the remainder after accounting for both outputs.',pathDiagram([['5,000','Verified input'],['− 2,000','External recipient'],['− 2,981','Controlled change'],['19','Actual network fee','dark']],'Compute the actual network fee'))}
  <p><b>The accounting mistake.</b> The importer used an estimate of 15 units in place of the final fee of 19. Of the 25 units set aside, Cedar should have received 25 − 19 = 6 back. The journal credited 10, an excess of 4.</p>
- ${scrollTable(['Measure','As booked','Verified','Difference'],[['Network fee','15','19','+4'],['Refund to Cedar','10','6','−4'],['Vault outflow','2,015','2,019','+4'],['Total in custody','3,885','3,881','−4']],'Evidence comparison','values')}
+ ${scrollTable(['Measure','As booked','Verified','Difference'],[['Network fee','15','19','+4'],['Refund to Cedar','10','6','−4'],['Vault outflow','2,015','2,019','+4'],['Total in custody','3,885','3,881','−4']],'Evidence comparison','values stack')}
  <p><b>The shortfall.</b> The custodian holds 2,981 units of change, 600 restricted units and the 300-unit deposit. That makes 3,881 units against 3,885 owed to customers. The 4-unit difference is 0.04 TKN.</p>
  <p>Preserve the original payment. Check the case, fee agreement, recipient, network evidence and availability before authorizing any debit. If the firm bears the shortfall, debit a firm expense and credit Vault, then address the funding gap. A shortfall alone never proves a customer debt.</p>`)+
  lab('Correction workshop · illustrative policies','Can a balanced book still be short?',`
@@ -3526,45 +3760,45 @@ function sqlPanel(){
 
 
 const tests=[
- ['Incoming receipt','A notification says 50.00 TKN arrived. Which fact lets you select the beneficiary?',[
+ ['Incoming receipt','A notification says 50.00 TKN arrived. What tells us who should receive it?',[
   ['The sender’s display name','A name can be missing, unverified or misleading.'],
-  ['A verified destination bound to the customer','Use the authenticated receipt and controlled wallet registry. Identify the individual movement, not just its transaction.'],
+  ['A verified destination linked to the customer','Check the original receipt and wallet registry. Destination 2 belongs to Cedar. The same receipt can include other recipients.'],
   ['The current price of TKN','Price supports reporting. It cannot establish ownership.']
- ],1,4],
- ['Recognition','The receipt is final. Screening is pending. What do you record?',[
-  ['DR Customer, CR Vault','This would reduce both a booked liability and an asset.'],
-  ['DR Vault, CR Customer','That would make the deposit usable too soon in this model.'],
-  ['DR Vault, CR Clearing','Recognize custody and a held customer claim. The wallet still shows zero available.']
- ],2,1],
- ['Available balance','Cedar has 50.00 TKN booked. A hold of 20.25 TKN is consumed at approval. How much is now available?',[
-  ['29.75 TKN','The posted debit replaces the pending hold. It reduces the booked balance and removes the reservation together.'],
-  ['9.50 TKN','That would subtract the same amount twice.'],
+ ],1,4,'/3'],
+ ['Recognition','The 50.00 TKN deposit is final. Review is pending. What do you record?',[
+  ['Debit Customer, credit Vault','This would reduce both a booked liability and an asset.'],
+  ['Debit Vault, credit Customer','That would make the deposit usable too soon in this model.'],
+  ['Debit Vault, credit Clearing','Debit Vault for the 50.00 TKN we hold. Credit Clearing for the 50.00 TKN we owe Cedar. Until release, Cedar can spend 0.00 TKN.']
+ ],2,1,'/sides'],
+ ['Available balance','Cedar has 50.00 TKN booked. The payment hold is 20.25 TKN including the fee budget. Approval moves this amount to Clearing and ends the hold. How much is available now?',[
+  ['29.75 TKN','Before approval, 50.00 − 20.25 = 29.75 TKN. Approval moves 20.25 TKN to Clearing and removes the hold. After approval, 29.75 − 0.00 still leaves 29.75 TKN.'],
+  ['9.50 TKN','9.50 TKN would subtract the same 20.25 TKN twice.'],
   ['50.00 TKN','Approval commits those funds. They remain unavailable.']
- ],0,3],
+ ],0,3,'/approval'],
  ['An uncertain response','The payment submission timed out. A customer asks for the funds back. What is safe?',[
   ['Credit the wallet and close the transfer','An accepted payment could still settle.'],
-  ['Keep funds committed and reconcile the original dispatch','Recover the provider record. Return the amount only after there is authority to release and evidence that the payment cannot execute.'],
+  ['Keep the funds set aside and check the original payment','The custodian may have accepted the payment before the reply went missing. Check the original request. A refund requires permission and proof the payment cannot go through.'],
   ['Send a new payment immediately','The first request may have succeeded.']
- ],1,8],
+ ],1,8,'/recovery-plan'],
  ['Payment settlement','The network reports a fee of 0.15 TKN on 20.00 TKN principal. The commitment is 20.25 TKN. How much do you credit to Vault?',[
   ['20.25 TKN','That is the authorization. The network spent less.'],
   ['20.00 TKN','That omits the fee the network consumed.'],
-  ['20.15 TKN','The remaining 0.10 TKN is credited to Customer. The $1.25 service fee belongs to the separate USD book.']
- ],2,6],
+  ['20.15 TKN','20.00 sent + 0.15 network fee = 20.15 TKN out of Vault. Credit the remaining 20.25 − 20.15 = 0.10 TKN to Customer. Bill the $1.25 service fee separately in USD.']
+ ],2,6,'/settlement-entry'],
  ['Rejection after a freeze','The reviewer rejects a frozen incoming payment. Does this authorize a transfer back?',[
-  ['No. Verify separate authority and the return destination.','A restriction and authority to move funds are distinct decisions. Record the authorized return only on the required evidence.'],
+  ['No. Verify separate authority and the return destination.','The freeze keeps 50.00 TKN in custody. A return moves it out. Check the separate return order and the verified sender’s destination before acting.'],
   ['Yes. Move funds immediately.','A rejection alone cannot authorize a custody movement.'],
   ['Yes. Credit the customer first.','A temporary usable balance could allow the wrong party to spend the units.']
- ],0,7],
- ['Multiple assets','A token transfer reverts, yet the network charges the firm gas in another asset. What can still post?',[
-  ['The original token debit','The receipt shows no token movement.'],
-  ['A debit to network expense and credit to the firm’s gas asset','The sponsor consumed a real asset. Both sides must use the same gas denomination.'],
-  ['A debit in tokens against a credit in gas','These units are not interchangeable.']
- ],1,9],
+ ],0,7,'/receive-reject/2'],
+ ['Multiple assets','A voucher transfer fails, but the firm pays for network work in fuel. What should the firm record?',[
+  ['The original voucher debit','The receipt shows no token movement.'],
+  ['Debit Network expense and credit the firm’s fuel in Vault','No vouchers moved. The firm used fuel to pay for the work. Record the same quantity of fuel on both sides of the expense entry.'],
+  ['A debit in vouchers against a credit in fuel','These units are not interchangeable.']
+ ],1,9,'/gas'],
  ['End of day','The journal balances. After all timing adjustments, the custodian holds 0.04 TKN less than expected. What next?',[
   ['Close the books because debits equal credits','An entry can be balanced and still measure the wrong amount.'],
   ['Take the difference from the last customer','A discrepancy alone establishes neither responsibility nor authority.'],
-  ['Reconstruct the receipt and investigate the shortfall','Verify scope and timing, isolate the cause, then record a separately approved correction and check customer coverage.']
+  ['Reconstruct the receipt and investigate the shortfall','0.04 TKN is four base units. Check the receipt, fee and customer balance. Establish the cause, get approval for any correction and check that all customer balances are covered.']
  ],2,11]
 ];
 let examAt=Math.min(exam.length,tests.length);
@@ -3573,30 +3807,30 @@ function examView(){
  if(i===tests.length){
    return `<div class="final-score">${compass(82)}<div><small>Desk report</small><h2>${result} of 8 correct</h2><p>${result===8?'Every decision matched the evidence. Review the reasoning below or try the full exercise again.':'Open a decision below to revisit the evidence and see the correct action.'}</p></div></div>
     <div class="review-list">${tests.map((q,j)=>`<details><summary>${badge(exam[j]===q[3]?'green':'orange',exam[j]===q[3]?'Pass':'Review')} ${q[0]}</summary>
-     <p>${q[1]}</p><p>Your answer · ${q[2][exam[j]][0]}</p>${exam[j]!==q[3]?'<p>'+q[2][exam[j]][1]+'</p>':''}<p><b>${q[2][q[3]][0]}</b> ${q[2][q[3]][1]}</p>${chapterLink(q[4])}</details>`).join('')}</div>
+     <p>${q[1]}</p><p>Your answer · ${q[2][exam[j]][0]}</p>${exam[j]!==q[3]?'<p>'+q[2][exam[j]][1]+'</p>':''}<p><b>${q[2][q[3]][0]}</b> ${q[2][q[3]][1]}</p>${chapterLink(q[4],q[5])}</details>`).join('')}</div>
     <div class="buttons"><button class="btn secondary" data-act="retake">${icon('undo')} Try again</button><button class="btn primary" data-act="report">${icon('book')} Review all decisions</button></div>`;
  }
  const q=tests[i],done=exam[i]!==undefined;
  return `<div class="bar-title"><small>Decision ${pad(i+1)} / 08</small><span class="meta">${result} correct</span></div>
  <div class="exam-track">${tests.map((t,k)=>`<span class="${k===i&&!done?'now':k>=exam.length?'':exam[k]===t[3]?'good':'miss'}"></span>`).join('')}</div>
- ${answers(q,exam[i],'exam-answer').replaceAll('data-act="exam-answer"',(done?'disabled ':'')+'data-act="exam-answer"')}
- ${done?`<div class="buttons"><button class="btn primary" data-act="exam-next">${i===7?'View report':'Next decision'} ${icon('next')}</button>${chapterLink(q[4],'','Revisit the chapter')}</div>`:'<div class="hint">Choose one answer. Your first decision counts toward the score.</div>'}`;
+ ${answers(q,exam[i],'exam-answer')}
+ ${done?`<div class="buttons"><button class="btn primary" data-act="exam-next">${i===7?'View report':'Next decision'} ${icon('next')}</button>${chapterLink(q[4],q[5],'Revisit the example')}</div>`:'<div class="hint">Choose one answer. Your first decision counts toward the score.</div>'}`;
 }
 function studyAnswers(bank){
  return bank.map(([name,q,opts,answer])=>`<div class="question"><h4>${name}</h4><p>${q}</p><p><b>${opts[answer][0]}</b> ${opts[answer][1]}</p></div>`).join('');
 }
 function examChapter(){
  return (printMode?studyAnswers(tests):lab('End of shift','Can you sign off the books?',widget('exam',examView)))+
- section('A close you can defend',`<p>Start with one payment and work outward. These are the questions to bring to a design review or an incident.</p>
+ section('A close you can defend',`<p>Before closing the books for the day, pick a payment and follow it from the original request to the final balances. Keep enough evidence for another person to repeat the checks.</p>
  ${scrollTable(['Question','Evidence to retain'],[
- ['Who owns the claim?','Verified wallet, canonical asset, instruction and indexed movement.'],
- ['Can it execute twice?','Unique intent, immutable terms, state guards and provider lookup.'],
- ['Is the money available?','Account total, live holds, case authority and pending commitments.'],
- ['What actually moved?','Authenticated final receipt, principal, fee and change.'],
- ['Does the book balance?','Posting sums, reconstructed account totals, wallet mirrors and hold checks.'],
- ['Are customers covered?','Independent inventory, matched timing items, restrictions and funding exceptions.'],
- ['Can a reviewer reproduce it?','A consistent cutoff, approved corrections and preserved evidence.']
- ],'End of day checklist')}
+ ['Who should receive the money?','Match the request, wallet and asset to the exact movement on the receipt.'],
+ ['Could someone pay twice?','Keep the original request ID, agreed terms, current status and the provider’s reply.'],
+ ['Is the money available?','Check the booked balance, active holds, restrictions and pending payments.'],
+ ['What actually moved?','Use the final receipt to check the amount sent, network fee and any change kept.'],
+ ['Does the book balance?','Rebuild each account from its debits and credits. Compare it with the wallet and its holds.'],
+ ['Are customers covered?','Compare what we owe with the custodian’s statement. Explain timing differences and identify any shortage.'],
+ ['Can a reviewer reproduce it?','Keep the cutoff time, source records and approval for each correction.']
+ ],'End of day checklist','stack')}
  <div class="actions"><button class="btn secondary" data-act="proof">${icon('db')} Review the data</button>${chapterLink(10,'','Run a reconciliation')}</div>`);
 }
 function chaptersHTML(n){
@@ -3608,7 +3842,7 @@ function handleAction(name,btn){
  case 'set-range':{const el=document.getElementById(btn.dataset.id);el.value=val;setRange(el);break}
  case 'task':{
    const i=Number(val);
-   Object.assign(exercise,{index:i,dr:'ACC-110',cr:'ACC-210',amount:entryTasks[i][4]*4n/5n,submitted:false});
+   Object.assign(exercise,startEntry(i));
    delete lessonState.creditSize;updateLab('exercise');break;
  }
  case 'balance':case 'solution':checkEntry(name==='solution');break;
@@ -3638,26 +3872,26 @@ function handleAction(name,btn){
 
 // A guided comparison. Each visual reads its values from a checkpoint in the same ledger.
 const commonScenes=[
- ['IN 06',4,'Fifty tokens arrive.','Cedar deposits 50.00 TKN. The custodian confirms the receipt. The firm now owes Cedar the same amount, but the claim sits in Clearing during review.','What can Cedar spend?','Nothing yet. All 50.00 TKN are in custody. None has been released.'],
- ['IN 09',1,'The claim clears.','Screening passes. All 50.00 TKN move from Clearing to Customer. The firm earns a $1 service fee on a separate USD invoice.','Did the custodian receive more tokens?','No. This only reclassifies the liability. The provider and Vault still show 50.00 TKN.'],
- ['OUT 03',3,'Set some aside.','Cedar asks to pay 20.00 TKN. The wallet holds 20.25 TKN, enough for the payment and its maximum fee budget. The booked claim is still 50.00 TKN.','Did this create a journal entry?','No. The hold changes what the customer may commit. It does not change the asset or liability.'],
- ['OUT 06',2,'Commit the payment.','Approval replaces the pending hold with a posted commitment in Clearing. Booked falls by exactly the amount the hold released. Choose an ending to see what happens next.','Why is availability unchanged?','The booked balance and the pending hold both fell by 20.25 TKN. Subtracting Clearing again would reserve the same amount twice.']
+ ['IN 06',4,'Fifty tokens arrive.','Cedar deposits 50.00 TKN, our fictional token. The custodian holds the tokens for our firm. We record them in Vault. We owe Cedar the same amount and track it in Clearing during review.','What can Cedar spend?','Nothing yet. The firm owes Cedar 50.00 TKN, but the wallet can only release them after review.'],
+ ['IN 09',1,'Cedar can spend.','The deposit passes review. We move 50.00 TKN from Clearing to the Customer account. All 50.00 TKN become available. We bill Cedar $1.00 separately for the service.','Did more tokens arrive?','No. The custodian and Vault still show 50.00 TKN. Only Cedar’s ability to use them has changed.'],
+ ['OUT 03',3,'Set some aside.','Cedar wants to pay someone 20.00 TKN. The network may charge up to 0.25 TKN. We put a hold on 20.25 TKN so Cedar can still spend 29.75 TKN elsewhere.','Did any money leave?','No. The custodian still holds all 50.00 TKN. A hold changes the wallet’s spending limit without a new journal entry.'],
+ ['OUT 06',2,'Approve the payment.','We move 20.25 TKN from Customer to Clearing for the payment. We remove the hold at the same time. Choose an ending above or continue to follow the payment.','Why can Cedar still spend 29.75 TKN?','Before approval we subtracted the 20.25 TKN hold from 50.00 TKN. Now Customer has 29.75 TKN and the hold is zero. Both give the same answer.']
 ];
 const endings={
  pay:['Settle',[
-  ['OUT 08',8,'The reply goes missing.','The custodian may have received the payment request. The connection dropped. The desk holds the commitment and looks up the original dispatch.','Is a new payment safe?','No. A second dispatch could pay twice. First establish the outcome of the original attempt.'],
-  ['OUT 12',10,'Two records disagree.','The network confirms the payment plus a 0.15 TKN fee. Custody is now 29.85 TKN. The ledger still records 50.00 TKN because settlement has yet to post.','Is this a shortfall?','The entire gap matches one finalized, unposted movement. Record the 20.15 TKN timing item and clear it once settlement posts.'],
-  ['OUT 14',12,'The books catch up.','One batch records 20.15 TKN leaving custody, returns 0.10 TKN of unused budget and earns $1.25 in USD. The wallet, Vault and independent receipt agree.','What can still go wrong?','A bad receipt can produce a perfectly balanced journal. Investigate the alternate evidence in chapter 11.']
+  ['OUT 08',8,'The reply goes missing.','We send the request once. The connection drops before we hear back. The custodian may have accepted it, so we keep 20.25 TKN set aside and check the original request.','Is a new payment safe?','No. A second request could pay the recipient twice. First find out what happened to the original.'],
+  ['OUT 12',10,'Two records disagree.','The receipt confirms delivery of 20.00 TKN plus a 0.15 TKN network fee. The custodian now holds 29.85 TKN. Our ledger still shows 50.00 TKN.','Are we missing tokens?','The receipt explains the whole difference. We have yet to record the 20.15 TKN that left custody. This temporary difference is called a timing gap.'],
+  ['OUT 14',12,'The books catch up.','We record the 20.15 TKN that left custody. Cedar gets the unused 0.10 TKN back and can spend 29.85 TKN. The $1.25 payment fee brings the unpaid dollar invoice to $2.25.','What can still go wrong?','If the receipt is wrong, both sides of the entry can balance while the customer gets the wrong amount back. Chapter 11 follows that possibility.']
  ]],
  refund:['Freeze & refund',[
-  ['L2.3',7,'Restrict the claim.','A fresh order stops the payment before dispatch. The committed 20.25 TKN move into Restricted. No tokens leave the custodian.','Can we refund automatically?','No. A decision about the destination is separate from authority to make the money available.'],
-  ['X2.3',11,'Prove it never left.','Compliance rejects the payment and separately permits a refund. Operations confirms the custodian has no live payment or authority to send.','Does the old hold need release?','No. It was consumed at approval. The liability must move from Restricted to Customer.'],
-  ['X2.5',12,'The refund is complete.','The refund moved 20.25 TKN from Restricted to Customer. The final check confirms 50.00 TKN available. No payment went out, so no network fee or payment service fee applies.','Why is the original $1 still there?','The earlier deposit was completed. Its service fee is independent of what happened to this payment.']
+  ['L2.3',7,'Pause the payment.','An order stops the payment before we send it. We move the 20.25 TKN into Restricted. No tokens leave custody. Cedar can still spend the other 29.75 TKN.','Can we refund automatically?','No. We need permission to restore the money to Cedar and proof the payment cannot go through.'],
+  ['X2.3',11,'Prove it never left.','The reviewer rejects this payment and separately permits a refund. The custodian confirms it has no payment in progress and no permission to send one.','Does the old hold need release?','No. The hold ended at approval. The 20.25 TKN are now in Restricted, so we must move them back to Customer.'],
+  ['X2.5',12,'The refund is complete.','We move 20.25 TKN from Restricted to Customer. Cedar can spend 29.75 + 20.25 = 50.00 TKN. No payment went out, so there is no network fee or payment service fee.','Why is the original $1.00 still there?','The deposit was completed. That earlier service fee remains on the invoice even though the payment stopped.']
  ]],
  resume:['Freeze & resume',[
-  ['L2.3',7,'Pause before dispatch.','A new restriction interrupts the payment. The full commitment moves into Restricted. The customer still has the other 29.75 TKN available.','Should Vault shrink?','No. The restriction is internal. No asset has left custody.'],
-  ['R3.3',9,'Approve it again.','The reviewer clears the restriction. Cedar still wants to pay. A fresh approval moves the restricted claim back into Clearing.','Can Cedar spend it elsewhere?','No. The amount is committed to the approved payment. Availability remains 29.75 TKN.'],
-  ['R3.8',12,'Resume and settle.','A new authorized dispatch succeeds. Verified consumption is 20.15 TKN. The same settlement rule releases the remaining 0.10 TKN once.','Was the payment reserved twice?','No. Restoring Clearing reclassified an existing claim, so the available amount rose only by the unused budget.']
+  ['L2.3',7,'Pause the payment.','An order stops the payment before we send it. We move the 20.25 TKN into Restricted. Cedar can still spend the other 29.75 TKN.','Should Vault shrink?','No. The restriction changes how we classify what we owe Cedar. No tokens have left custody.'],
+  ['R3.3',9,'Approve it again.','The reviewer lifts the restriction. Cedar still wants to pay. Fresh approval moves 20.25 TKN back into Clearing for this payment.','Can Cedar spend it elsewhere?','No. The amount is set aside for the approved payment. Cedar can still spend the other 29.75 TKN.'],
+  ['R3.8',12,'Resume and settle.','We send the approved payment. The receipt confirms 20.00 TKN delivered and 0.15 TKN paid to the network. Cedar gets 0.10 TKN back and can spend 29.85 TKN.','Was the payment reserved twice?','No. The original 20.25 TKN moved between accounts. Only the unused fee budget returned to Cedar’s available balance.']
  ]]
 };
 let tourPage=0,ending='pay';
@@ -3669,7 +3903,7 @@ function tourBar(label,value,hue,shift){
 }
 function sceneState(key){
  const i=milestones[key],b=balanceSet(states[i]);
- const custody=key==='OUT 12'||key==='OUT 14'||key==='R3.8'?incoming-sendQty-paid:incoming;
+ const custody=compareInventory(i).outside;
  return {...b,custody,i};
 }
 function guidedPage(id,num){
@@ -3683,7 +3917,7 @@ function guidedPage(id,num){
  const cur=sceneState(key),prior=previous?sceneState(previous[0]):cur;
  const gap=cur.custody-cur.Vault;
  const groups=[['Available','available'],['Reserved','held'],['Clearing','clearing'],['Restricted','restricted']];
- const next=tourPage<7?tourHref(tourPage+1):url(11);
+ const next=tourPage<7?tourHref(tourPage+1):url(1);
  return `<div class="tour max">
   <div class="tour-heading">
    <div class="eyebrow rule">Guided tour · ${tourPage} of 7</div>
@@ -3693,14 +3927,15 @@ function guidedPage(id,num){
   <div class="tour-spread">
    <div class="story">${plate(pic)}<h1>${title}</h1><p>${body}</p>
     <details><summary>${question}</summary><p>${answer}</p></details>${tourExplanation(cur.i)}
+    ${tourPage===7?`<div class="tour-follow">${ending==='refund'?chapterLink(7,'/send-reject/5','Trace the refund'):chapterLink(11,'','Investigate a gap')}</div>`:''}
    </div>
    <section class="board" aria-label="Custody, claims and availability">
     <div class="bar-title"><small>${key} · Cedar / WAL-017</small><span class="board-state ${gap?'attention':''}">${gap?'Timing gap':'Amounts agree'}</span></div>
     <div class="outside">
-     ${tourBar('Provider inventory',cur.custody,'provider',prior.custody)}
-     ${tourBar('Vault in journal',cur.Vault,'vault',prior.Vault)}
+     ${tourBar('At custodian',cur.custody,'provider',prior.custody)}
+     ${tourBar('Vault in ledger',cur.Vault,'vault',prior.Vault)}
     </div>
-    <div class="tour-label"><span>Customer claims</span><strong>${tok(cur.Booked+cur.Clearing+cur.Restricted)}</strong></div>
+    <div class="tour-label"><span>What we owe Cedar</span><strong>${tok(cur.Booked+cur.Clearing+cur.Restricted)}</strong></div>
     <div class="tour-meter claims">${groups.map(([k,h])=>`<div class="${h}" style="--start:${Number(prior[k]*10000n/incoming)/100}%;width:${Number(cur[k]*10000n/incoming)/100}%"></div>`).join('')}</div>
     <div class="tour-key">${groups.map(([k,h])=>`<span><i class="${h}"></i>${k}<b>${tokenAmount(cur[k])}</b></span>`).join('')}</div>
     <div class="tour-summary">
@@ -3713,7 +3948,7 @@ function guidedPage(id,num){
   <div class="tour-footer">
    <a class="text" href="${tourPage===1?'#cover':tourHref(tourPage-1)}">${icon('back',19)} ${tourPage===1?'Cover':'Previous'}</a>
    <div class="tour-pages">${scenes.map((s,i)=>`<a href="${tourHref(i+1)}" ${tourPage===i+1?'aria-current="step"':''} aria-label="${i+1}. ${s[2]}" title="${s[2]}">${pad(i+1)}</a>`).join('')}</div>
-   <a class="btn primary" href="${next}">${tourPage===7?'Investigate a gap':'Next scene'} ${icon('next',19)}</a>
+   <a class="btn primary" href="${next}">${tourPage===7?'Start chapter 1':'Next scene'} ${icon('next',19)}</a>
   </div></div>`;
 }
 
@@ -4024,7 +4259,7 @@ function openControlAt(key,tab,title,statement='actual'){
 }
 function exerciseProtocol(){
  return section('A recovery plan for any step',`<p>Suppose the database becomes unavailable just after an external payment. Someone suggests restoring the last backup and retrying the job. First establish which work survived and what the outside world has already done.</p>
- ${figure('The recovery copy starts isolated. Outbound delivery stays disabled until the evidence supports a controlled restart.',pathDiagram([['Contain','Fence writers and dispatchers','halt'],['Reconstruct','Restore a clean image and its log'],['Compare','Replay rows and reconcile receipts'],['Reopen','Require independent approval','active']],'Recover a ledger safely'))}
+ ${figure('The recovery copy starts isolated. Outbound delivery stays disabled until the evidence supports a controlled restart.',pathDiagram([['Contain','Stop writes and sends','halt'],['Reconstruct','Load a trusted backup and log'],['Compare','Check saved entries against receipts'],['Reopen','Require independent approval','active']],'Recover a ledger safely'))}
  ${points([
   ['Record the boundary','Capture the affected wallets, assets, last trusted journal sequence, provider checkpoint, open cases and dispatch keys. Preserve the damaged records and diagnostic evidence. Keep unaffected work separate only if it can run safely.'],
   ['Decide what is broken','If only a cached balance is stale, rebuild it from verified postings and live holds. If a committed event is missing or damaged, recover the authoritative history. If the history is intact but the economics are wrong, record a newly authorized correction.'],
@@ -4034,16 +4269,16 @@ function exerciseProtocol(){
  ])}
  ${note('A backup has a time boundary.','The recovery point objective is how much recent work the organization can afford to lose. The recovery time objective is how long recovery may take. Set both explicitly and rehearse against measured results. An acknowledged payment requires investigation even if it falls outside the available backup.')}
  <h3>Rehearse the handoff at OUT 12</h3>
- <p>At this step, RCP-008 is final. The local journal still shows 50.00 TKN. A perfect restore to OUT 12 should reproduce that difference. The next safe action is to verify the receipt and complete the local settlement once.</p>
+ <p>Receipt RCP-008 shows that 20.15 TKN left custody. The custodian holds 29.85 TKN and Vault still shows 50.00 TKN. Restoring the books to OUT 12 should reproduce that difference. Check the original receipt and record the payment once.</p>
  <div class="buttons">${openControlAt('OUT 12','restore','Restore through OUT 12')}${openControlAt('OUT 12','reconcile','Match the custody report')}</div>
- <p>Load the protected image. Try omitting a record, verify the failed copy, then repeat with the complete log. Compare the result with OUT 14, where the journal has caught up.</p>
+ <p>${printMode?'If a record is missing from the recovery log, stop. A complete log restores the 50.00 TKN Vault balance at OUT 12. At OUT 14 the payment has posted, so Vault and the custodian both show 29.85 TKN.':'Load the backup. Try omitting one record and check why the copy fails. Then replay the complete log. Compare the result with OUT 14, when Vault and the custodian both show 29.85 TKN.'}</p>
  ${scrollTable(['At this step','What must survive','What still needs a decision'],[
  ['IN 06 · Receipt posted','ENT-010, PRC-001, WAL-017 ownership and final RCP-007','Hold in Clearing until the review is resolved.'],
  ['OUT 08 · Lost reply','ENT-030, EVD-004 and an outstanding commitment','Query the provider. Avoid both a new payment and an early refund.'],
  ['OUT 12 · Final payment','RCP-008, its fee receipt and the original commitment','Track the outflow until settlement is posted.'],
  ['OUT 14 · Settlement','ENT-060, ENT-060F, PRC-003 and wallet mirror in BAT-060','Confirm the receipt and clear the timing item.'],
  ['L1.5 · Restricted receipt','ENT-041, the affected output, case and provider block','Keep the restriction until a separate disposition is authorized.']
- ],'Recovery checkpoints')}
+ ],'Recovery checkpoints','stack')}
  <p class="fine">The in-book drill uses copies of the six example tables and a simulated ordered log. Production recovery also covers infrastructure, access controls, independent evidence and all side effects beyond these tables.</p>`,'recovery-plan');
 }
 function protocolCases(){
@@ -4733,48 +4968,61 @@ function unitSwitch(){
 function showFigures(unit){
  showBaseUnits=unit==='base';
  const n=selectedStep,i=stepIndex(selectedPath,n);
- const db=stateAt(i),before=n?stateAt(locations[i].prev):db;
  $$('.step-card .amount-view button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.unit===unit)));
- $('.step-card .balance-grid').outerHTML=balanceGrid(db,before);
+ $('.step-card .balance-grid').outerHTML=balanceGrid(i,n?locations[i].prev:i);
  $('.step-card .balance-announcement').textContent=showBaseUnits?'Balances in base units. One TKN equals 100 base units.':'Balances in TKN with two decimal places.';
 }
 
 
 
 const terms=[
- ['Account','A named bucket in the ledger with a fixed asset and a normal side. The chart distinguishes firm accounts and customer claims.',1],
- ['Accrual','Recognizing an earned fee and the matching receivable before money is collected.',1],
+ ['Account','A record of one kind of balance in the ledger. Vault tracks tokens in custody. Customer tracks the amount booked for Cedar.',1],
+ ['Accrual','Recording income when earned or a cost when incurred. The firm records the $1.00 fee when it releases the deposit, before Cedar pays the bill.',1],
+ ['Asset','A resource the firm controls or has a right to receive. In this example, tokens held in custody and unpaid fees due to the firm are assets.',1],
  ['Asset identity','The precise network, native denomination or contract represented by a balance. A display symbol alone can be ambiguous.',9],
  ['Atomicity','All writes in a transaction become visible together or none do. A local commit cannot undo an external payment.',2],
- ['Available balance','Booked amount less active reservations and review holds. A read-time measure of what can be used now.',3],
+ ['Available balance','What Cedar can spend right now. Start with the booked balance and subtract payment holds and review holds.',3],
+ ['Balance','The amount in an account at a particular time. Add postings on the normal side and subtract those on the opposite side.',1],
  ['Base unit','The smallest unit used for a particular asset. One TKN has 100 base units. One base unit is 0.01 TKN. One USD has 100 cents. The exchange rate determines what a token is worth in dollars.',1],
  ['Batch','Entries committed together. A single batch can settle a TKN payment and accrue a USD fee.',2],
- ['Booked balance','The amount in the Customer account mirrored in the wallet, before availability holds.',3],
+ ['Booked balance','The amount in the Customer account before subtracting wallet holds. Pending amounts in Clearing and Restricted are tracked separately.',3],
  ['Broadcast','Submission of a signed payment to a network. Its inclusion and finality are separate observations.',5],
  ['Change','Value returned to a controlled address when a network consumes a larger input than it needs.',11],
- ['Clearing','A liability account for claims pending a decision or awaiting settlement. Sometimes called suspense.',4],
+ ['Claim','The right to receive something. Cedar has a claim on us for tokens. We have a claim on Cedar for an unpaid service fee.',1],
+ ['Clearing','The account for an amount we owe while a decision or payment is pending. Cedar cannot spend these tokens elsewhere.',4],
+ ['Commit','Saving all the changes in one database transaction together. A lost reply can occur after a successful commit.',2],
  ['Correction','A new entry with evidence and authority that repairs a prior accounting effect while preserving history.',11],
  ['Coverage','Controlled units available to back obligations compared with those obligations. A recovery claim is not custody inventory.',11],
- ['Credit (CR)','The right side of an entry. It increases credit-normal balances, including customer liabilities and income.',1],
+ ['Credit (CR)','The right side of an entry. A credit increases liabilities and income. It decreases assets and expenses. Crediting Vault records tokens leaving custody.',1],
+ ['Custodian','The provider holding tokens for the firm. Its receipts show what arrived or left, even before the firm records it in Vault.',4],
  ['Custody','Control of assets for customers. The provider’s inventory is an independent source of evidence for the ledger.',10],
+ ['Customer account','A liability account for the amount booked for one customer. Its balance includes any units reserved by a wallet hold.',3],
  ['Cutoff','A specified point in time, journal position and network or statement checkpoint used to compare records consistently.',10],
- ['Debit (DR)','The left side of an entry. It increases debit-normal balances such as custody assets and expenses.',1],
+ ['Debit (DR)','The left side of an entry. A debit increases assets and expenses. It decreases liabilities and income. Debiting Vault records tokens received.',1],
  ['Double entry','The rule that each journal entry has equal total debits and credits for each asset.',1],
  ['DTI','Digital transfer in. The deposit of a digital asset into custody for a recipient.',4],
  ['DTO','Digital transfer out. A payment leaving custody for an external recipient.',5],
- ['Entry','An immutable financial event made of two or more balanced postings.',2],
+ ['Entry','A record of one financial event. The two or more postings in an entry must balance for each asset.',1],
+ ['Expense','A cost the firm incurs. If the firm pays for network work using its own fuel, it debits Network expense.',9],
+ ['Fee claims','An asset account for fees the firm has earned and still expects to collect. The completed deposit and payment leave $2.25 due.',1],
  ['Finality','The point at which a network observation meets the selected acceptance policy. The evidence differs by network.',4],
  ['Freeze','An enforceable restriction on use or movement. It can require both a ledger reclassification and a separate custody action.',7],
  ['Gas','A measure of network work. A failed token transfer can still incur a fee in the network’s native asset.',9],
  ['Hold','A restriction on an existing booked claim. A pending payment hold and a case review hold have separate lifecycles.',3],
  ['Idempotency','Repeating the same authorized request yields the same economic result. Conflicting terms require a separate decision.',8],
- ['Journal','The ordered record of financial events and their debit and credit lines. Corrections preserve the original history.',2],
+ ['Income','What the firm earns. The firm earns $1.00 for releasing the deposit. The 50.00 TKN it owes Cedar remains a liability.',1],
+ ['Journal','A record of entries in event order. It lets you see both sides of each change together.',1],
+ ['Ledger','The accounts that show what the firm controls, owes, earns and spends. Journal entries explain how each balance changes.',1],
  ['Leg','One posting line, containing a single debit or credit. Many such lines can be written during one service call.',2],
+ ['Liability','An amount the firm owes to someone else. The firm owes Cedar 50.00 TKN when the deposit is recorded, even while review prevents spending.',1],
  ['Network fee','An amount consumed by the network. Use evidence of actual consumption to settle the payment.',6],
  ['Normal side','The debit or credit side that increases the account’s balance.',1],
  ['Outbox','A durable delivery record written in the same commit as a business change. Consumers still need duplicate handling.',2],
  ['Posting','A single positive quantity applied to one ledger account on one side of an entry.',1],
  ['Price','An observation used to value the quantity at a particular time. Here it is cents per TKN.',6],
+ ['Principal','The amount the recipient should get. The principal is 20.00 TKN. The network fee is separate.',5],
+ ['Rail','A system for moving money, such as a bank wire network or a token network.',9],
+ ['Receivable','An amount someone owes the firm. An unpaid $1.00 service fee is a receivable until it is collected or written off.',1],
  ['Reconciliation','Comparing independently derived quantities, explaining timing items and resolving the remaining differences.',10],
  ['Recovery point objective','The maximum acceptable loss of recent data, expressed as a period of time. Reconcile any acknowledged operations missing from that interval.',8],
  ['Recovery time objective','The target duration for restoring a service after disruption. Measure it in a rehearsal with independent verification.',8],
@@ -4783,13 +5031,16 @@ const terms=[
  ['Reservation','An amount set aside against a specific instruction. In this book an initial hold is later replaced by a Clearing balance.',3],
  ['Restricted','A customer liability that cannot be spent until the restriction is resolved. Frozen assets are still counted in custody.',7],
  ['Reversal','A compensating entry undoing an earlier posting. A reversal alone cannot reverse an executed network payment.',7],
+ ['Review hold','A temporary limit on what a customer can spend during a review. It leaves the booked balance unchanged.',3],
+ ['Rollback','Discarding the changes from an unfinished database transaction. This cannot undo a payment already made outside the database.',2],
+ ['Service fee','What the firm charges for its service. In this book Cedar pays a separate dollar invoice, so the fee does not reduce the token balance.',6],
  ['Settlement','Recognizing the outcome of a payment against verified evidence and releasing any unused commitment.',6],
  ['Timing item','A movement recorded on just one side of a reconciliation at the cutoff. It needs evidence and an expiry or review date.',10],
  ['TKN','The fictional two-decimal asset on Bay, the example network. All prices, wallets and receipts in the atlas are illustrative.',1],
- ['Vault','The debit-normal account for units under custody. It is the starting point for external reconciliation.',10],
+ ['Vault','The asset account for tokens the firm has recorded in custody. Compare it with the custodian’s independent statement to check what is actually there.',1],
  ['Wallet','The customer-facing balance and availability record in the teaching database. It can span several network addresses.',2],
  ['Write-off','Removal of an uncollectible receivable under accounting policy. Any later recovery needs separate evidence and authority.',11]
-];
+].sort(([a],[b])=>a.localeCompare(b,'en'));
 function plain(s){return s.replace(/\s+/g,' ').trim()}
 function searchable(){
  const items=chapters.map(c=>({title:c.title,section:'Chapter '+pad(c.n),text:c.intro,href:url(c.n)}));
@@ -4832,33 +5083,65 @@ function findPanel(kind){
   $('.search .panel-body').scrollTop=0;
  }
  input.oninput=lookup;
- input.onkeydown=e=>{if(e.key==='Enter')$('#matches a')?.click()};
+ input.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();pop.close()}
+  if(e.key==='Enter')$('#matches a')?.click();
+ };
  lookup();
 }
 
 
 // The reading edition uses the original scenarios, regardless of sandbox selections.
+function paperFeeComparison(){
+ const rows=[0n,paid,budget,30n].map(fee=>{
+  const {spent,delta,over}=settlementPlan(sendQty,budget,fee);
+  return [tok(fee),tok(spent),over?'Review required':tok(delta),over?'Unposted · '+tok(-delta)+' over budget':tok(incoming-spent)];
+ });
+ return scrollTable(['Network fee','Left custody','Unused budget','Available after settlement'],rows,'Network fee scenarios','paper-fees')+
+ '<p>With a 0.30 TKN fee the network spent 20.30 TKN, leaving 29.70 TKN in custody. The fee exceeds the limit by 0.05 TKN. Keep the full 20.30 TKN on the list of unposted movements until review. Do not automatically charge Cedar or release the commitment.</p>';
+}
 const paperLabs={
- exercise:()=>scrollTable(['Event','Debit','Credit','Each side','Reason'],entryTasks.map(([name,,dr,cr,n,why])=>[name,dr+' · '+labels[dr],cr+' · '+labels[cr],fmt(n)+(dr==='ACC-120'?' cents':' units'),why]),'Entry solutions'),
- overview:()=>tableOfMoves([['IN 06','Confirmed'],['IN 09','Released'],['OUT 03','Held'],['OUT 06','Authorized'],['OUT 14','Settled']]),
- erd:()=>schemaMap().split('<div class="er-copy">')[0].replace('Select a table to trace the final payment. ','').replace('Thicker blue lines show the selected table’s direct links.','Thicker blue lines show the links to postings.')+
-   scrollTable(['Table','Fields','Purpose'],tables.map(t=>[t,fields[t].join(', '),schemaNotes[t][0]]),'Schema','dictionary'),
- holds:()=>`<p>Start with 5,000 units. A new request needs 2,025, including the fee budget. Each row shows an independent result.</p>
+ exercise:()=>`<p>For each event, name the two accounts and decide which side increases or decreases. Check the answers below. Each amount applies to both sides.</p>
+ ${scrollTable(['Event','Debit','Credit','Amount'],entryTasks.map(([name,,dr,cr,n])=>[name,labels[dr],labels[cr],dr==='ACC-120'?usd(n)+' (100 cents)':tok(n)+' ('+fmt(n)+' units)']),'Entry solutions','worked-entry')}`,
+ overview:()=>tableOfMoves(openingCheckpoints,true),
+ erd:schemaMap,
+ atomic:()=>scrollTable(['Outcome','What survived?','Available','Unpaid fees','Next action'],[
+ ['Save and reply','Both entries','29.85 TKN','$2.25','Return the receipt.'],
+ ['Crash during writes','Neither entry','29.75 TKN','$1.00','Record the original payment once. Never send it again.'],
+ ['Lost reply after save','Both entries','29.85 TKN','$2.25','Read the saved result by its original key.']
+ ],'Commit, rollback and lost reply'),
+ holds:()=>`<p>Cedar has 50.00 TKN. A payment for 20.00 TKN includes a separate maximum network fee of 0.25 TKN. Compare four possible outcomes in TKN.</p>
  ${scrollTable(['Decision','Booked','Reserved','Review','Clearing','Available'],[
- ['Request held','5,000','2,025','0','0','2,975'],
- ['Approved','2,975','0','0','2,025','2,975'],
- ['Canceled before approval','5,000','0','0','0','5,000'],
- ['Declined after a review hold','5,000','0','3,000','0','2,000']
- ],'Available balance comparison')}<p>On the final row, the request exceeds the free balance by 25. There is no partial reservation.</p>`,
- replay:()=>`<p>Start with the same open instruction TRF-042. It binds 5,000 units of TKN to Cedar. There is no journal entry yet. Each delivery uses the same receipt key.</p>
- ${scrollTable(['Attempt','Units','Result','Entries','Vault'],[
- ['Interrupted before commit','5,000','Roll back both postings','0','0'],
- ['First success','5,000','Commit ENT-010','1','5,000'],
- ['Duplicate','5,000','Reuse ENT-010','1','5,000'],
- ['Conflicting amount','5,001','Reject and investigate','1','5,000']
+ ['pending',0n,'Request held'],['post',0n,'Approved'],['cancel',0n,'Canceled before approval'],['pending',3000n,'Declined after a review hold']
+ ].map(([action,review,title])=>{
+   const {booked,held,clearing,free}=reservePlan(paymentTotal,review,action);
+   return [title,...[booked,held,review,clearing,free].map(tokenAmount)];
+ }),'Available balance comparison')}<p>In the final row, only 20.00 TKN is free. The request exceeds that by 0.25 TKN, so we decline the whole request.</p>`,
+ replay:()=>`<p>Start with the same open instruction TRF-042. It identifies 50.00 TKN (5,000 base units) for Cedar. There is no journal entry yet. Each delivery uses the same receipt key.</p>
+ ${scrollTable(['Attempt','TKN','Result','Entries','Vault in TKN'],[
+ ['Interrupted before commit','50.00','Roll back both postings','0','0.00'],
+ ['First success','50.00','Commit ENT-010','1','50.00'],
+ ['Duplicate','50.00','Reuse ENT-010','1','50.00'],
+ ['Conflicting amount','50.01','Reject and investigate','1','50.00']
  ],'Replay outcomes')}`,
  incident:()=>studyAnswers(incidents),
- wire:()=>wireLab()+bankPhases.slice(0,3).map(([k,why])=>`<p><b>${k}.</b> ${why}</p>`).join(''),
+ rail:()=>`<p>Cedar starts with 50.00 TKN. Rowan receives 20.00 TKN. The route determines whether the tokens leave custody.</p>
+ ${scrollTable(['Route','Cedar after','Rowan here','Vault after'],[
+ ['Internal transfer','30.00 TKN','20.00 TKN','50.00 TKN'],
+ ['External transfer','29.85 TKN','Outside the firm','29.85 TKN']
+ ],'Internal and external payments')}
+ <p>Internally we debit Cedar and credit Rowan in one entry. Together their balances still add up to 50.00 TKN. Externally the custodian sends 20.00 TKN and pays the network 0.15 TKN. The $1.25 service fee is billed separately.</p>`,
+ wire:()=>wirePerspective()+bankEntries(bankPhases.length-1)+bankPhases.map(([k,why])=>`<p><b>${k}.</b> ${why}</p>`).join(''),
+ gas:()=>`<p>Cedar tries to send 250.00 vouchers. The network measures work in gas and charges for it in fuel. Even when the transfer fails, the network has done the work.</p>
+ ${formula('50,000 gas units × 21 billionths of a fuel token = <b>'+fuelAmount(fuelCost(21n))+'</b>')}
+ ${scrollTable(['Outcome','Vouchers sent','Fuel paid','Who pays?'],[
+ ['Success','250.00',fuelAmount(fuelCost(21n)),'Cedar'],
+ ['Failure','0.00',fuelAmount(fuelCost(21n)),'Cedar'],
+ ['Failure with a sponsor','0.00',fuelAmount(fuelCost(21n)),'The firm']
+ ],'Voucher outcomes and fuel charges')}
+ <p><b>If the transfer fails,</b> release the voucher hold. There is no voucher entry. If Cedar pays, debit Customer in fuel and release the unused ${fuelAmount(fuelBudget-fuelCost(21n))} from the 0.003 fuel budget. If the firm pays, debit Network expense. In either case credit the appropriate fuel Vault for ${fuelAmount(fuelCost(21n))}.</p>
+ <p><b>If the transfer succeeds,</b> also debit Customer and credit Vault for 250.00 vouchers (25,000 units). Each asset balances separately.</p>
+ <p>Fuel has 18 decimal places. Each billionth of a fuel token is 1,000,000,000 base units. The fee is 50,000 × 21 × 1,000,000,000 = ${fmt(fuelCost(21n))} fuel base units.</p>`,
  rebuild:()=>`<h3>Four more mistakes to check</h3>
  ${faultComparison(Object.keys(faults).filter(id=>id!=='clean'&&!refundFaults.includes(id)),'Other mistakes at settlement')}
  <div class="original-settlement"><h3>Rebuild the original settlement</h3>
@@ -4890,7 +5173,6 @@ function printBook(){
  const content=$('#paper');
  try{
    for(const key of Object.keys(lessonState))delete lessonState[key];
-   lessonState.Wire='3';
    const pages=chapters.map(c=>`<article class="chapter print-${c.slug}">${chapterHead(c.n)}${chaptersHTML(c.n)}</article>`).join('');
    content.innerHTML=`<div class="print-cover"><small>An interactive atlas of digital asset accounting · Reading edition</small><h1>Ledger</h1><div class="print-art"></div>
    <p>Digital asset accounting, settlement and reconciliation</p>${chapters.map(c=>`<div>${pad(c.n)} · ${c.title}</div>`).join('')}</div>${pages}
@@ -4916,7 +5198,6 @@ function printBook(){
 }
 window.addEventListener('beforeprint',printBook);
 window.addEventListener('afterprint',()=>$('#paper').replaceChildren());
-
 
 
 // The URL is the bookmark. The only stored data is reader progress and preferences.
