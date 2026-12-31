@@ -816,6 +816,10 @@ dialog.search .panel-body{padding-top:0}
 .balance-grid>div{display:flex;flex-direction:column;align-items:flex-start;min-height:68px;border-bottom:1px solid var(--line);padding:8px}
 .balance-grid>div:nth-child(-n+2){background:var(--pale)}
 .balance-grid .waiting{grid-column:1/-1;margin:0;padding:10px 12px;font-size:14px;color:var(--warning);background:var(--warning-soft)}
+.balance-grid .funding-status{grid-column:1/-1;margin:0;padding:10px 12px;font-size:14px;background:var(--pale)}
+.funding-status b{color:var(--warning)}
+.funding-status.covered{background:var(--mint)}
+.funding-status.covered b{color:var(--green)}
 .balance-grid span{font-size:13px;line-height:1.3;color:var(--sub)}
 .balance-grid strong{font-size:clamp(16px,1.6vw,19px);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 .balance-grid .changed strong{text-decoration:underline;text-decoration-color:var(--green);text-underline-offset:3px}
@@ -1088,6 +1092,13 @@ details+details{margin-top:0}
 .closings :is(th,td){padding-inline:9px}
 .closings tbody td:nth-child(4){color:var(--green);font-weight:650}
 .fee-assets tbody td:last-child{font-weight:650}
+.settlement-postings th small{display:block;font:500 12px/1.5 var(--mono);color:var(--sub)}
+.settlement-postings td span{display:block}
+.settlement-postings td span+span{margin-top:5px}
+.settlement-postings b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fee-case .buttons{margin-top:14px}
+.backing tbody tr:nth-child(2) td:is(:nth-child(3),:nth-child(4)){background:var(--warning-soft);color:var(--warning)}
+.backing tbody tr:last-child td{color:var(--green);font-weight:650}
 .er-copy .metrics strong{font-size:clamp(16px,1.9vw,21px);overflow-wrap:anywhere}
 .er-copy .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 .er-copy .metrics>div{padding-right:4px}
@@ -1113,7 +1124,11 @@ details+details{margin-top:0}
  .stack.values tbody tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 5px}
  .stack.values tbody td{font-size:15px}
  .stack.values tbody a{display:inline-block;padding:4px 0}
- .stack:is(.checkpoints,.closings) tbody th:after{content:'TKN';float:right;color:var(--sub);font:500 11px/1.5 var(--mono);padding-top:4px}
+ .stack:is(.checkpoints,.closings,.backing) tbody th:after{content:'TKN';float:right;color:var(--sub);font:500 11px/1.5 var(--mono);padding-top:4px}
+ .stack.settlement-postings tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .settlement-postings td b{display:block}
+ .settlement-postings th small{display:inline-block;margin-left:10px}
+ .fee-case .metrics strong{font-size:clamp(16px,4.6vw,22px)}
  .er-copy .stack tbody tr td:last-child{min-width:0}
  .stack:is(.gas-entries,.fee-assets,.schema,.entry-lines,.compare-endings) tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
  .stack:is(.gas-entries,.schema,.compare-endings) tbody td:last-child,.stack.entry-lines td:first-of-type{grid-column:1/-1}
@@ -1632,6 +1647,10 @@ details.step-why summary:after{font-size:21px;margin-top:-1px}
  #paper .print-cover>div{line-height:1.7}
  #paper .print-inbound .printed-steps{padding:0}
  #paper .print-reconcile .reference pre{padding:6pt}
+ #paper .fee-case :is(.scroll,details){break-inside:avoid}
+ #paper .fee-case .settlement-postings th small{font-size:7.5pt}
+ #paper .fee-case :is(.scroll,.formula,.callout,.metrics){margin:6pt 0}
+ #paper .fee-case h3{margin:8pt 0 5pt}
 }
 
 
@@ -1774,7 +1793,7 @@ const json=(obj,space=0)=>JSON.stringify(obj,(_,v)=>typeof v==='bigint'?v.toStri
 // Six relations. The constructor below defines the complete fields in the teaching model.
 const fields={
  wallets:['id','owner','asset','booked','reserved','review'],
- transfers:['id','wallet_id','direction','amount','phase','reference','fee_cap','fee_paid','approval','hold','chain_id','evidence'],
+ transfers:['id','wallet_id','direction','amount','phase','reference','fee_cap','fee_paid','customer_fee','company_fee','fee_approval','approval','hold','chain_id','evidence'],
  entries:['id','transfer_id','event','batch','proof'],
  postings:['id','entry_id','account_id','side','asset','amount','price_id'],
  accounts:['id','name','asset','normal','wallet_id','total'],
@@ -1789,10 +1808,18 @@ const chart=[
  ['ACC-120','Fee claims','USD','DR',null,'Service fees earned but still to be collected.'],
  ['ACC-410','Fee income','USD','CR',null,'Revenue for the services provided.']
 ];
-const labels=Object.fromEntries(chart.map(([id,name])=>[id,name]));
+// Only the overrun path brings the company's own TKN book into scope.
+const companyChart=[
+ ['ACC-115','Company treasury','TKN','DR',null,'Company tokens held separately from customer backing.'],
+ ['ACC-310','Opening equity','TKN','CR',null,'The company’s own capital supporting its opening inventory.'],
+ ['ACC-510','Network fee expense','TKN','DR',null,'The company’s approved share of network cost.']
+];
+const allAccounts=[...chart,...companyChart];
+const labels=Object.fromEntries(allAccounts.map(([id,name])=>[id,name]));
+const emptyAccount=([id,name,asset,normal,wallet_id])=>({id,name,asset,normal,wallet_id,total:0n});
 const genesis={
  wallets:[{id:'WAL-017',owner:'Cedar',asset:'TKN',booked:0n,reserved:0n,review:0n}],
- accounts:chart.map(([id,name,asset,normal,wallet_id])=>({id,name,asset,normal,wallet_id,total:0n})),
+ accounts:chart.map(emptyAccount),
  transfers:[],entries:[],postings:[],prices:[]
 };
 const states=[],steps=[],locations=[],paths={},brief={},descriptions={},milestones={};
@@ -1806,7 +1833,7 @@ const transfer=(db,id)=>findRow(db,'transfers',id);
 const rateLabel=r=>r?r.id+' · '+usd(r.cents)+'/TKN':'No stored price';
 const columnKey=()=> 'id';
 function createTransfer(db,id,direction,amount,ref,cap=null){
- db.transfers.push({id,wallet_id:'WAL-017',direction,amount,phase:'open',reference:ref,fee_cap:cap,fee_paid:null,approval:null,hold:0n,chain_id:null,evidence:null});
+ db.transfers.push({id,wallet_id:direction==='company'?null:'WAL-017',direction,amount,phase:'open',reference:ref,fee_cap:cap,fee_paid:null,customer_fee:null,company_fee:null,fee_approval:null,approval:null,hold:0n,chain_id:null,evidence:null});
 }
 function quote(db,id,cents,hhmm){
  db.prices.push({id,asset:'TKN',cents,observed_at:'2032-04-12T'+hhmm+':00Z',source:'Sample index'});
@@ -1896,7 +1923,7 @@ function verify(db,prior,arithmeticOnly=false){
    check(l.asset==='USD'?l.price_id===null:q?.asset===l.asset&&q?.cents>0n,'Posting '+l.id+' invalid price link');
  }
  for(const a of rebuild(db)){
-   check(a.normal===chart.find(c=>c[0]===a.id)?.[3],'Account '+a.id+' invalid normal side');
+   check(a.normal===allAccounts.find(c=>c[0]===a.id)?.[3],'Account '+a.id+' invalid normal side');
    check(a.derived===a.total,'Account '+a.id+' stored minus rebuilt = '+signed(a.total-a.derived));
  }
  for(const a of db.wallets){
@@ -1908,7 +1935,7 @@ function verify(db,prior,arithmeticOnly=false){
  }
  if(arithmeticOnly)return problems;
  for(const t of db.transfers){
-   check(!!findRow(db,'wallets',t.wallet_id)&&t.amount>0n,'Transfer '+t.id+' owner or quantity mismatch');
+   check((t.direction==='company'?t.wallet_id===null:!!findRow(db,'wallets',t.wallet_id))&&t.amount>0n,'Transfer '+t.id+' owner or quantity mismatch');
    const event=s=>db.entries.find(e=>e.transfer_id===t.id&&e.event===s);
    const settle=event('payment final'),release=event('deposit usable'),fee=event('service earned');
    check(!!fee===!!(release||settle),'Transfer '+t.id+' unexpected service fee');
@@ -1918,7 +1945,9 @@ function verify(db,prior,arithmeticOnly=false){
      const legs=legsFor(db,settle.id);
      const paid=sum(legs.filter(l=>l.account_id==='ACC-110'&&l.side==='CR'));
      const refund=sum(legs.filter(l=>l.account_id==='ACC-220'&&l.side==='CR'));
-     check(t.fee_paid!=null&&paid===t.amount+t.fee_paid&&paid+refund===t.amount+t.fee_cap,'Transfer '+t.id+' settlement mismatch');
+     const expense=sum(legs.filter(l=>l.account_id==='ACC-510'&&l.side==='DR'));
+     check(t.fee_paid!=null&&paid===t.amount+t.fee_paid&&paid+refund===t.amount+t.fee_cap+expense&&
+        expense===t.company_fee&&t.customer_fee!=null&&t.customer_fee+expense===t.fee_paid,'Transfer '+t.id+' settlement mismatch');
      check(t.phase==='complete'&&!event('send canceled'),'Transfer '+t.id+' conflicting outcome');
    }
  }
@@ -1938,8 +1967,9 @@ function businessRules(db,check){
  check(new Set(db.transfers.map(t=>t.reference)).size===db.transfers.length,'Duplicate source reference');
  check(db.wallets[0]?.id==='WAL-017'&&db.wallets[0].asset==='TKN'&&db.wallets[0].owner==='Cedar','Wallet identity differs from this book');
  const journalKeys=new Set(),priceKeys=new Set(db.prices.map(p=>p.id));
- check(db.accounts.length===chart.length&&db.wallets.length===1,'Unexpected account population');
- for(const [id,name,asset,normal,wallet] of chart){
+ const inScope=transfer(db,'TRF-074')?allAccounts:chart;
+ check(db.accounts.length===inScope.length&&db.wallets.length===1,'Unexpected account population');
+ for(const [id,name,asset,normal,wallet] of inScope){
   const r=findRow(db,'accounts',id);
   check(r&&r.name===name&&r.asset===asset&&r.normal===normal&&r.wallet_id===wallet&&r.total>=0n,'Account '+id+' chart binding');
  }
@@ -1947,17 +1977,34 @@ function businessRules(db,check){
   const incoming=t.direction==='in',value=incoming?t.amount:t.amount+(t.fee_cap??0n);
   const events=db.entries.filter(e=>e.transfer_id===t.id);
   const find=name=>events.find(e=>e.event===name);
+  const unallocated=t.fee_paid===null&&t.customer_fee===null&&t.company_fee===null;
+  if(t.direction==='company'){
+    check(unallocated&&t.fee_cap===null&&t.fee_approval===null&&t.hold===0n,'Company movement has customer fees or a hold');
+    checkCompanyTransfer(db,t,events,check);
+    for(const e of events)journalKeys.add(e.id);
+    continue;
+  }
   const restricted=!!find('claim restricted'),restored=!!find('commitment restored');
-  const phases=incoming?['open','under review','restricting','restricted','return pending','complete','returned']:['open','reserved','authorized','dispatching','in flight','restricted','canceled','declined','complete'];
+  const overrun=t.chain_id==='RCP-012';
+  const phases=incoming?['open','under review','restricting','restricted','return pending','complete','returned']:['open','reserved','authorized','dispatching','in flight','fee review','excess approved','restricted','canceled','declined','complete'];
   check(['in','out'].includes(t.direction)&&phases.includes(t.phase),'Transfer '+t.id+' direction or phase');
   check(incoming?t.fee_cap===null&&t.hold===0n&&!!t.chain_id:t.fee_cap!==null&&t.fee_cap>=0n,'Transfer '+t.id+' budget or receipt');
-  check(t.fee_paid===null?!find('payment final'):!!find('payment final')&&t.fee_cap!==null&&t.fee_paid>=0n&&t.fee_paid<=t.fee_cap,'Transfer '+t.id+' fee state');
+  const allocated=[t.fee_paid,t.customer_fee,t.company_fee].every(v=>typeof v==='bigint'&&v>=0n)&&
+    t.customer_fee===min(t.fee_paid,t.fee_cap)&&t.fee_paid===t.customer_fee+t.company_fee&&
+    (overrun?t.company_fee===5n&&t.fee_paid===30n:t.company_fee===0n);
+  check(find('payment final')?allocated:unallocated,'Transfer '+t.id+' fee state');
+  if(overrun){
+    check(t.id==='TRF-073'&&t.reference==='Order-73'&&t.direction==='out'&&t.amount===2000n&&t.fee_cap===25n&&
+      !restricted&&t.approval==='APR-002'&&t.fee_approval===(t.phase==='fee review'?null:'APR-004')&&
+      t.evidence===({'fee review':'EVD-021','excess approved':'EVD-023',complete:'EVD-024'})[t.phase]&&
+      (t.phase==='fee review'||!!transfer(db,'TRF-074')),'Invalid overrun decision or authority');
+  }else check(t.fee_approval===null&&!['fee review','excess approved'].includes(t.phase),'Unexpected fee approval');
   const funded=incoming?t.phase!=='open':!['open','reserved','declined'].includes(t.phase);
   if(!incoming){
     const dispatched=['dispatching','in flight'].includes(t.phase);
-    const identified=['in flight','complete'].includes(t.phase);
+    const identified=['in flight','fee review','excess approved','complete'].includes(t.phase);
     check(t.approval===(funded?(restored?'APR-003':'APR-002'):null),'Transfer '+t.id+' approval mismatch');
-    check(t.chain_id===(identified?(restored?'RCP-010':'RCP-008'):null),'Transfer '+t.id+' movement ID mismatch');
+    check(t.chain_id===(identified?(overrun?'RCP-012':restored?'RCP-010':'RCP-008'):null),'Transfer '+t.id+' movement ID mismatch');
     if(dispatched)check(t.evidence===(restored?'EVD-016':'EVD-004'),'Transfer '+t.id+' dispatch mismatch');
   }
   const order=funded?[incoming?'asset received':'funds committed']:[];
@@ -1992,10 +2039,13 @@ function businessRules(db,check){
    const [dr,cr,d,c=d]=rule;
    const lines=legsFor(db,e.id);
    const total=(id,side)=>sum(lines.filter(l=>l.account_id===id&&l.side===side));
-   check(total(dr,'DR')===d&&total(cr,'CR')===c&&
-      (d===c?lines.length===2:lines.length===3&&total('ACC-220','CR')===d-c),'Entry '+e.id+' posting pattern differs from the instruction');
    const completed=e.event==='payment final',service=e.event==='service earned';
-   check(lines.every(l=>service?l.price_id===null:completed?l.price_id===(restored?'PRC-004':'PRC-003'):l.price_id===(incoming?'PRC-001':'PRC-002')),'Entry '+e.id+' wrong price for event');
+   const split=completed&&overrun;
+   const remainder=split?lines.length===3&&total('ACC-510','DR')===5n&&c-d===5n:
+      d===c?lines.length===2:lines.length===3&&total('ACC-220','CR')===d-c;
+   check(total(dr,'DR')===d&&total(cr,'CR')===c&&remainder,'Entry '+e.id+' posting pattern differs from the instruction');
+   if(split)check(e.proof==='EVD-024'&&e.id==='ENT-071'&&e.batch==='BAT-071','Overrun settlement evidence mismatch');
+   check(lines.every(l=>service?l.price_id===null:completed?l.price_id===(overrun?'PRC-006':restored?'PRC-004':'PRC-003'):l.price_id===(incoming?'PRC-001':'PRC-002')),'Entry '+e.id+' wrong price for event');
    if(service){
     const earnedAt=find(incoming?'deposit usable':'payment final');
     check(e.batch===earnedAt?.batch&&e.proof===earnedAt?.proof,'Entry '+e.id+' missing matching batch');
@@ -2015,6 +2065,29 @@ function businessRules(db,check){
  check(priceKeys.size===0,'Unreferenced price');
  check(journalKeys.size===db.entries.length,'Entry ownership mismatch');
 }
+function checkCompanyTransfer(db,t,events,check){
+ const opening=t.id==='TRF-074',payment=transfer(db,'TRF-073');
+ check(payment?.chain_id==='RCP-012'&&t.wallet_id===null,'Company transfer outside the overrun case');
+ if(opening){
+   check(t.amount===100n&&t.reference==='Treasury/opening'&&t.phase==='complete'&&t.evidence==='EVD-022'&&
+     t.approval===null&&t.chain_id===null,'Invalid company opening');
+ }else{
+   check(t.id==='TRF-075'&&t.reference==='Cover/TRF-073'&&payment?.phase==='complete'&&payment.company_fee===5n&&
+     t.amount===5n&&t.approval==='APR-004'&&t.chain_id===(t.phase==='dispatching'?null:'RCP-013')&&
+     ({dispatching:['EVD-025'],confirmed:['EVD-026'],complete:['EVD-026','EVD-027']})[t.phase]?.includes(t.evidence),
+     'Invalid company funding instruction or receipt');
+ }
+ check(events.length===(t.phase==='complete'?1:0),'Company movement missing, premature or repeated');
+ if(!events.length)return;
+ const e=events[0],lines=legsFor(db,e.id);
+ const [id,event,proof,price,dr,cr]=opening?
+   ['070','treasury opening','EVD-022','PRC-005','ACC-115','ACC-310']:
+   ['072','coverage restored','EVD-026','PRC-007','ACC-110','ACC-115'];
+ check(e.id==='ENT-'+id&&e.batch==='BAT-'+id&&e.proof===proof&&e.event===event&&lines.length===2&&
+    lines.every(l=>l.amount===t.amount&&l.asset==='TKN'&&l.price_id===price)&&
+    lines.some(l=>l.account_id===dr&&l.side==='DR')&&lines.some(l=>l.account_id===cr&&l.side==='CR'),
+    'Wrong company posting or evidence for '+t.id);
+}
 function expectedReviewAt(i){
  const path=historyTo(i).map(j=>steps[j].key);
  return path.includes('H.3')&&!path.includes('H.7')?2975n:0n;
@@ -2028,18 +2101,23 @@ function verifyView(db,problems,i){
  const w=db.wallets[0],review=expectedReviewAt(i);
  const owned=ledger(db,'ACC-210')+ledger(db,'ACC-220')+ledger(db,'ACC-230'),vault=ledger(db,'ACC-110');
  const claim=ledger(db,'ACC-120'),income=ledger(db,'ACC-410');
+ const company=!!transfer(db,'TRF-074');
+ const debits=company?vault+ledger(db,'ACC-115')+ledger(db,'ACC-510'):vault;
+ const credits=company?owned+ledger(db,'ACC-310'):owned;
  if(w.review!==review)problems.push('Review hold differs from open case evidence');
- if(owned!==vault||claim!==income)problems.push('Unexplained difference between accounts');
+ if(debits!==credits||claim!==income)problems.push('Unexplained difference between accounts');
  return `<h3>1. Check both sides</h3><p>Each entry in these examples uses a single asset. Each difference should be zero.</p>
  ${entryRows.length?scrollTable(['Entry','Purpose','Unit','Debits','Credits','Difference'],entryRows,'Debits and credits','values'):'<p class="fine">No financial events have posted yet.</p>'}
- <h3>2. Rebuild the six account totals</h3><p>Sum the normal side and subtract the opposite side. Account ACC-120 and account ACC-410 use cents. All others use TKN base units.</p>
+ <h3>2. Rebuild the account totals</h3><p>Sum the normal side and subtract the opposite side. Account ACC-120 and account ACC-410 use cents. All others use TKN base units.</p>
  ${scrollTable(['Account','Normal','Debits','Credits','Rebuilt','Stored','Difference'],accounts,'Recomputed totals','values')}
  <h3>3. Compare wallet and holds</h3>
  ${scrollTable(['Test','Independent total','Wallet','Difference'],[['Customer vs booked',fmt(ledger(db,'ACC-220')),fmt(w.booked),signed(w.booked-ledger(db,'ACC-220'))],['Open holds vs reserved',fmt(sum(db.transfers,t=>t.hold)),fmt(w.reserved),signed(w.reserved-sum(db.transfers,t=>t.hold))],['Case vs review hold',fmt(review),fmt(w.review),signed(w.review-review)]],'Wallet consistency','values')}
  <p>${review?'The shared-receipt case requires a 2,975-unit review hold.':'No separate wallet review hold is active at this checkpoint.'} Case authority must be verified outside the six tables. An amount in Restricted is already outside Customer.</p>
  ${formula(fmt(w.booked)+' − '+fmt(w.reserved)+' − '+fmt(w.review)+' = <b>'+fmt(available(w))+' available units</b>')}
  <h3>4. Compare the two sides of each book</h3>
- ${scrollTable(['Test','Debit balances','Credit balances','Difference'],[['TKN units · Vault vs all claims',fmt(vault),fmt(owned),signed(vault-owned)],['USD cents · Fee claims vs income',fmt(claim),fmt(income),signed(claim-income)]],'Trial balance per asset','values')}
+ ${scrollTable(['Test','Debit balances','Credit balances','Difference'],[[company?'TKN units · Including the company':'TKN units · Vault vs all claims',fmt(debits),fmt(credits),signed(debits-credits)],['USD cents · Fee claims vs income',fmt(claim),fmt(income),signed(claim-income)]],'Trial balance per asset','values')}
+ ${company?`<p>Vault + Company treasury + Network fee expense = Customer + Clearing + Restricted + Opening equity. The expense balances the journal. Only customer backing at the custodian counts for coverage.</p>
+ ${coverageView(compareInventory(i))}`:''}
  <p>The TKN claims are Clearing, Customer and Restricted. The USD comparison assumes that no invoices have been paid. The Reconcile view separately tests whether the custodian reports the same quantity.</p>
  <div class="answer ${problems.length?'flag':'pass'}">${problems.length?problems.join(' · '):'Checks passed, including event amounts and sides, fee batches and price links.'}</div>`;
 }
@@ -2049,9 +2127,14 @@ function verifyView(db,problems,i){
 function requireUnits(...values){
  if(values.some(v=>typeof v!=='bigint'||v<0n))throw Error('Expected nonnegative base units');
 }
-function feePlan({principal,limit,sponsored=false,outcome='pending',cost=null}){
+function feePlan({principal,limit,sponsored=false,outcome='pending',cost=null,approvedExcess=null}){
  requireUnits(principal,limit);
  if(typeof sponsored!=='boolean'||(sponsored&&limit!==0n))throw Error('Invalid customer fee authority');
+ // A specific exception may cover only the verified excess. Silence leaves the entire case open.
+ if(approvedExcess!==null){
+   requireUnits(approvedExcess);
+   if(sponsored||outcome!=='delivered'||approvedExcess===0n||cost!==limit+approvedExcess)throw Error('Company approval does not match fee');
+ }
  const setAside=principal+limit;
  if(outcome==='pending'){
    if(cost!==null)throw Error('A quote is not a verified cost');
@@ -2060,10 +2143,10 @@ function feePlan({principal,limit,sponsored=false,outcome='pending',cost=null}){
  requireUnits(cost);
  if(!['delivered','stopped','reverted'].includes(outcome)||(outcome==='stopped'&&cost!==0n))throw Error('Invalid execution evidence');
  const delivered=outcome==='delivered'?principal:0n;
- if(!sponsored&&cost>limit){
+ if(!sponsored&&cost>limit&&approvedExcess===null){
    return {state:'review',setAside,delivered,cost,excess:cost-limit,charge:null,sponsorCost:null,released:null};
  }
- const charge=sponsored?0n:cost;
+ const charge=sponsored?0n:min(cost,limit);
  return {state:'resolved',setAside,delivered,cost,charge,sponsorCost:cost-charge,released:setAside-delivered-charge};
 }
 
@@ -2102,7 +2185,7 @@ function voucherPlans(outcome,sponsored,price){
 
 const deposit='TRF-042',payment='TRF-073';
 // The signed decision and the evidence record that preserves it have separate IDs.
-const approvalEvidence={'APR-001':'EVD-002','APR-002':'EVD-003','APR-003':'EVD-015'};
+const approvalEvidence={'APR-001':'EVD-002','APR-002':'EVD-003','APR-003':'EVD-015','APR-004':'EVD-023'};
 const incoming=5000n;
 const signedOrder={reference:'Order-73',wallet:'WAL-017',network:'Bay',asset:'TKN',destination:'Bay/Rowan',principal:2000n,limit:25n};
 const {principal:sendQty,limit:budget}=signedOrder;
@@ -2111,12 +2194,14 @@ const paymentTotal=feePlan({principal:sendQty,limit:budget}).setAside;
 // The separate statement used for reconciliation lives in receiptBook.
 const bayReceipts={
  'RCP-008':{network:'Bay',asset:'TKN',order:'Order-73',destination:'Bay/Rowan',dispatch:'EVD-004',input:5000n,recipient:2000n,change:2985n},
- 'RCP-010':{network:'Bay',asset:'TKN',order:'Order-73',destination:'Bay/Rowan',dispatch:'EVD-016',input:5000n,recipient:2000n,change:2985n}
+ 'RCP-010':{network:'Bay',asset:'TKN',order:'Order-73',destination:'Bay/Rowan',dispatch:'EVD-016',input:5000n,recipient:2000n,change:2985n},
+ 'RCP-012':{network:'Bay',asset:'TKN',order:'Order-73',destination:'Bay/Rowan',dispatch:'EVD-004',input:5000n,recipient:2000n,change:2970n}
 };
 // Our journal chooses its keys only after the validation step on the selected path.
 const settlementBatches={
  'OUT 13':{receipt:'RCP-008',approval:'APR-002',dispatch:'EVD-004',proof:'EVD-005',entry:'ENT-060',batch:'BAT-060',price:'PRC-003',time:'10:24'},
- 'R3.7':{receipt:'RCP-010',approval:'APR-003',dispatch:'EVD-016',proof:'EVD-017',entry:'ENT-054',batch:'BAT-054',price:'PRC-004',time:'14:10'}
+ 'R3.7':{receipt:'RCP-010',approval:'APR-003',dispatch:'EVD-016',proof:'EVD-017',entry:'ENT-054',batch:'BAT-054',price:'PRC-004',time:'14:10'},
+ 'F.3':{receipt:'RCP-012',approval:'APR-002',dispatch:'EVD-004',proof:'EVD-024',entry:'ENT-071',batch:'BAT-071',price:'PRC-006',time:'10:26',exception:'APR-004'}
 };
 const bayFee=r=>outputFee([r.input],[r.recipient,r.change]);
 const paid=bayFee(bayReceipts['RCP-008']);
@@ -2125,7 +2210,7 @@ function bayObservation(i){
  if(!r)return null;
  const proposed=['OUT 11','R3.6'].includes(steps[i].key);
  const impliedFee=bayFee(r);
- const calculation=feePlan({principal:t.amount,limit:t.fee_cap,
+ const calculation=feePlan({principal:t.amount,limit:t.fee_cap,approvedExcess:approvedCompanyCost(t,impliedFee),
    outcome:proposed?'pending':'delivered',cost:proposed?null:impliedFee});
  return {signedOrder,receipt:{id:t.chain_id,...r},status:proposed?'proposed':'final',impliedFee,calculation,posted:t.phase==='complete'};
 }
@@ -2138,29 +2223,38 @@ function usable(db,from,record,batch,proof){
  enter(db,record,deposit,'deposit usable',batch,proof,'PRC-001',pair(from,'ACC-220',incoming));
  charge(db,record+'F',deposit,batch,proof,100n);
 }
-function settlementPlan(principal,limit,cost){
+function settlementPlan(principal,limit,cost,approvedExcess=null){
  if(principal<=0n)throw Error('Expected a payment');
- const plan=feePlan({principal,limit,outcome:'delivered',cost});
+ const plan=feePlan({principal,limit,outcome:'delivered',cost,approvedExcess});
  const spent=plan.delivered+plan.cost;
- const lines=plan.state==='review'?[]:[['ACC-210','DR',plan.setAside],['ACC-110','CR',spent]];
- if(plan.released>0n)lines.push(['ACC-220','CR',plan.released]);
+ const lines=[];
+ if(plan.state==='resolved'){
+   lines.push(['ACC-210','DR',plan.setAside]);
+   if(plan.sponsorCost)lines.push(['ACC-510','DR',plan.sponsorCost]);
+   lines.push(['ACC-110','CR',spent]);
+   if(plan.released)lines.push(['ACC-220','CR',plan.released]);
+ }
  return {...plan,spent,lines};
 }
 function settleSend(db,prev){
  const t=transfer(db,payment),order=signedOrder,verified=settlementBatches[steps[prev]?.key];
- if(!verified||t.phase!=='in flight'||t.direction!=='out'||t.hold!==0n||t.fee_paid!==null||
-    t.approval!==verified.approval||t.evidence!==verified.dispatch||t.chain_id!==verified.receipt)throw Error('Missing authority or final evidence');
+ if(!verified||t.phase!==(verified.exception?'excess approved':'in flight')||t.direction!=='out'||t.hold!==0n||
+    t.fee_paid!==null||t.customer_fee!==null||t.company_fee!==null||t.fee_approval!==(verified.exception??null)||
+    t.approval!==verified.approval||t.evidence!==(verified.exception?approvalEvidence[verified.exception]:verified.dispatch)||
+    t.chain_id!==verified.receipt)throw Error('Missing authority or final evidence');
  const receipt=bayReceipts[t.chain_id],wallet=findRow(db,'wallets',order.wallet);
  if(t.reference!==order.reference||t.wallet_id!==order.wallet||wallet?.asset!==order.asset||
     t.amount!==order.principal||t.fee_cap!==order.limit||receipt.order!==order.reference||
     receipt.network!==order.network||receipt.destination!==order.destination||receipt.asset!==order.asset||
     receipt.recipient!==order.principal||receipt.dispatch!==verified.dispatch)throw Error('Payment does not match the signed order');
  const {entry:id,batch,proof,price,time}=verified;
- const plan=settlementPlan(t.amount,t.fee_cap,bayFee(receipt));
+ const cost=bayFee(receipt),excess=verified.exception?approvedCompanyCost(t,cost):null;
+ if(verified.exception&&(!excess||ledger(db,'ACC-115')<excess))throw Error('Company funding or approval missing');
+ const plan=settlementPlan(t.amount,t.fee_cap,cost,excess);
  if(paymentClaim(db,'ACC-210')!==plan.setAside)throw Error('Payment commitment mismatch');
  if(plan.state==='review')throw Error('Over budget. Reconcile the outflow before posting.');
  quote(db,price,2450n,time);
- Object.assign(t,{phase:'complete',fee_paid:plan.charge,evidence:proof});
+ Object.assign(t,{phase:'complete',fee_paid:plan.cost,customer_fee:plan.charge,company_fee:plan.sponsorCost,evidence:proof});
  enter(db,id,payment,'payment final',batch,proof,price,plan.lines);
  charge(db,id+'F',payment,batch,proof,125n);
 }
@@ -2273,6 +2367,191 @@ scenario('decline','Decline before approval','OUT 03',reviewActors,
 ]);
 
 
+function historyTo(i){
+ const list=[];
+ for(let k=i;k>=0;k=locations[k].prev)list.push(k);
+ return list.reverse();
+}
+// An independently specified, fictional custody statement. The observation and the journal key are separate evidence.
+const receiptBook=[
+ {finalAt:'IN 04',ref:'RCP-007',proof:'EVD-001',kind:'deposit',order:'Bay/RCP-007/2',quantity:5000n,fee:0n,entry:'ENT-010',pending:['IN 04','IN 05']},
+ {finalAt:'OUT 12',ref:'RCP-008',proof:'EVD-005',kind:'payment',order:'Order-73',quantity:2000n,fee:15n,entry:'ENT-060',pending:['OUT 12','OUT 13']},
+ {finalAt:'V1.3',ref:'RCP-009',proof:'EVD-009',kind:'return',order:'Bay/RCP-007/2',quantity:5000n,fee:0n,entry:'ENT-043',pending:['V1.3']},
+ {finalAt:'R3.7',ref:'RCP-010',proof:'EVD-017',kind:'payment',order:'Order-73',quantity:2000n,fee:15n,entry:'ENT-054',pending:['R3.7']},
+ {finalAt:'X1.5',ref:'RCP-011',proof:'EVD-019',kind:'return',order:'Bay/RCP-007/2',quantity:5000n,fee:0n,entry:'ENT-055',pending:['X1.5']},
+ {finalAt:'F.1',ref:'RCP-012',proof:'EVD-024',kind:'payment',order:'Order-73',quantity:2000n,fee:30n,entry:'ENT-071',pending:['F.1','F.2','F.3']},
+ {finalAt:'F.6',ref:'RCP-013',proof:'EVD-026',kind:'funding',order:'Cover/TRF-073',quantity:5n,fee:0n,entry:'ENT-072',pending:['F.6']}
+];
+function compareInventory(i,db=stateAt(i),what='actual'){
+ const history=new Set(historyTo(i).map(j=>steps[j].key)),here=steps[i]?.key;
+ const observed=receiptBook.filter(r=>history.has(r.finalAt)).map(r=>({...r}));
+ const credit=observed.find(r=>r.kind==='deposit');
+ if(what==='identity'&&credit)credit.order='Bay/RCP-007/3';
+ const payout=observed.find(r=>r.kind==='payment');
+ const exception=history.has('F.1');
+ const feeTest=payout&&!exception?(payout.pending.includes(here)?'overrun':'case-fee'):null;
+ if(payout&&what===feeTest)payout.fee=what==='overrun'?30n:19n;
+ const amounts=new Map();
+ for(const l of db.postings.filter(l=>l.account_id==='ACC-110')){
+   amounts.set(l.entry_id,(amounts.get(l.entry_id)??0n)+(l.side==='DR'?l.amount:-l.amount));
+ }
+ const matches=[],bindings=[],used=new Set();
+ let timing=0n,outside=0n,feeReview=null;
+ for(const {ref,proof,kind,order,quantity,fee,entry:id,pending} of observed){
+    const sent=kind==='payment',received=kind==='deposit',funding=kind==='funding';
+    const transferId=sent?'TRF-073':funding?'TRF-075':'TRF-042';
+    const t=transfer(db,transferId),w=findRow(db,'wallets',t?.wallet_id);
+    const entry=findRow(db,'entries',id),internal=amounts.get(id),value=received||funding?quantity:-(quantity+fee);
+    const chain=kind==='return'?'RCP-007':ref;
+    const target=sent?'payment final':received?'asset received':funding?'coverage restored':'return final';
+    const key=received?order:ref;
+    const related=t&&t.reference===order&&t.amount===quantity&&t.chain_id===chain&&!used.has(key)&&
+       (funding?t.direction==='company'&&t.wallet_id===null&&t.approval==='APR-004'&&fee===0n:
+        t.direction===(sent?'out':'in')&&w?.id==='WAL-017'&&w.owner==='Cedar'&&w.asset==='TKN');
+    // A fully explained timing difference can still exceed the customer's authority.
+    if(sent&&related&&typeof t.fee_cap==='bigint'&&t.fee_cap>=0n){
+      const plan=feePlan({principal:quantity,limit:t.fee_cap,outcome:'delivered',cost:fee,approvedExcess:approvedCompanyCost(t,fee)});
+      if(plan.state==='review')feeReview=plan;
+    }
+    const known=related&&!entry&&internal===undefined&&pending.includes(here)&&
+       (!sent||((exception?(here==='F.3'?t.phase==='excess approved':t.phase==='fee review'):t.phase==='in flight')&&t.fee_paid===null))&&
+       (!funding||(t.phase==='confirmed'&&t.evidence===proof))&&(!received||t.phase==='open')&&
+       (kind!=='return'||(ref==='RCP-011'?t.phase==='return pending'&&t.evidence==='EVD-018':t.phase==='under review'));
+    const match=related&&internal===value&&entry?.proof===proof&&entry.transfer_id===transferId&&
+       entry.event===target&&(!sent||(t.fee_paid===fee&&t.phase==='complete'&&
+       t.customer_fee===min(t.fee_cap,fee)&&t.company_fee===fee-t.customer_fee))&&
+       (!funding||(t.phase==='complete'&&legsFor(db,id).some(l=>l.account_id==='ACC-115'&&l.side==='CR'&&l.amount===quantity)));
+    const detail=received?order:sent?fmt(quantity)+' + '+fmt(fee)+' fee':funding?'From company treasury':'Authorized sender return';
+    used.add(key);
+    outside+=value;
+    if(known)timing+=value;
+    bindings.push([ref,order,t?.reference??'Missing',transferId,entry?.proof??'Pending',related?'Same instruction':'Check identity']);
+    matches.push([ref,detail,value,id,internal,known?'Timing':match?'Matched':'Investigate']);
+    amounts.delete(id);
+ }
+ if(what==='extra'||what==='offset'){
+    outside+=4n;
+    matches.push(['RCP-001','Unexplained credit',4n,null,undefined,'Investigate']);
+ }
+ if(what==='offset'){
+    outside-=4n;
+    matches.push(['RCP-002','Unexplained debit',-4n,null,undefined,'Investigate']);
+ }
+ for(const [id,v] of amounts)matches.push(['No receipt','Ledger only',0n,id,v,'Investigate']);
+ const vault=ledger(db,'ACC-110'),expected=vault+timing,residual=outside-expected;
+ const unmatched=matches.filter(r=>r[5]==='Investigate').length;
+ const coverage=exception?compareCoverage(db,history,outside):null;
+ const matched=!residual&&!unmatched&&(!coverage||coverage.treasuryMatches);
+ return {outside,vault,expected,timing,residual,matches,unmatched,bindings,canSwap:!!credit,feeTest,feeReview,coverage,matched,
+   ok:matched&&!feeReview&&(!coverage||coverage.ready)};
+}
+
+function compareCoverage(db,history,outside){
+ const vault=ledger(db,'ACC-110'),customer=ledger(db,'ACC-220'),clearing=ledger(db,'ACC-210');
+ const paid=history.has('F.4'),received=history.has('F.6'),posted=history.has('F.7');
+ const treasury=findRow(db,'accounts','ACC-115')?.total??null;
+ const physical=history.has('F.2')?(received?treasuryStatement.closing:treasuryStatement.opening):null;
+ const pending=received&&!posted?5n:0n;
+ const treasuryMatches=physical===null?treasury===null:treasury!==null&&treasury-pending===physical;
+ const fee=transfer(db,payment),fund=transfer(db,replenishment);
+ const ready=posted&&fee?.phase==='complete'&&fee.fee_cap===25n&&fee.fee_approval==='APR-004'&&
+   fee.customer_fee===25n&&fee.company_fee===5n&&fund?.phase==='complete'&&treasuryMatches&&
+   clearing===0n&&customer===outside&&vault===outside&&customer===db.wallets[0].booked;
+ return {paid,received,posted,customer,clearing,treasury,physical,pending,treasuryMatches,
+   gap:paid?customer-outside:null,ready,signedOff:ready&&fund.evidence==='EVD-027'};
+}
+
+
+
+// A separate decision pays for only the five-unit excess on this specific receipt.
+const feeException={
+ id:'APR-004',order:'Order-73',transfer:'TRF-073',receipt:'RCP-012',asset:'TKN',
+ principal:2000n,limit:25n,cost:30n,excess:5n,source:'ACC-115',destination:'ACC-110'
+};
+const openingFunds='TRF-074',replenishment='TRF-075';
+const treasuryStatement={opening:100n,closing:95n};
+const fundingReceipt={
+ id:'RCP-013',reference:'Cover/TRF-073',asset:'TKN',source:'ACC-115',destination:'ACC-110',
+ dispatch:'EVD-025',debit:5n,credit:5n,fee:0n
+};
+function approvedCompanyCost(t,cost){
+ const a=feeException;
+ return t.fee_approval===a.id&&t.id===a.transfer&&t.reference===a.order&&t.chain_id===a.receipt&&
+  t.direction==='out'&&t.wallet_id===signedOrder.wallet&&t.amount===a.principal&&t.fee_cap===a.limit&&
+  t.approval==='APR-002'&&cost===a.cost&&a.cost-a.limit===a.excess?a.excess:null;
+}
+function confirmOverrun(db){
+ const t=transfer(db,payment),r=bayReceipts[feeException.receipt];
+ if(t.phase!=='dispatching'||t.direction!=='out'||t.chain_id||t.evidence!==r.dispatch||t.approval!=='APR-002'||
+    t.wallet_id!==signedOrder.wallet||t.amount!==signedOrder.principal||t.fee_cap!==signedOrder.limit||
+    r.order!==t.reference||r.network!==signedOrder.network||r.destination!==signedOrder.destination||
+    r.asset!==signedOrder.asset||r.recipient!==t.amount||bayFee(r)<=t.fee_cap)throw Error('Unmatched fee exception');
+ Object.assign(t,{phase:'fee review',chain_id:feeException.receipt,evidence:'EVD-021'});
+}
+function includeTreasury(db){
+ if(transfer(db,payment).phase!=='fee review'||transfer(db,openingFunds))throw Error('Unexpected treasury opening');
+ db.accounts.push(...companyChart.map(emptyAccount));
+ createTransfer(db,openingFunds,'company',treasuryStatement.opening,'Treasury/opening');
+ Object.assign(transfer(db,openingFunds),{phase:'complete',evidence:'EVD-022'});
+ quote(db,'PRC-005',2450n,'10:24');
+ enter(db,'ENT-070',openingFunds,'treasury opening','BAT-070','EVD-022','PRC-005',pair('ACC-115','ACC-310',treasuryStatement.opening));
+}
+function approveExcess(db){
+ const t=transfer(db,payment),a=feeException;
+ const r=bayReceipts[t.chain_id],excess=r&&approvedCompanyCost({...t,fee_approval:a.id},bayFee(r));
+ if(t.phase!=='fee review'||t.fee_approval!==null||t.evidence!=='EVD-021'||!excess||!transfer(db,openingFunds)||
+    paymentClaim(db,'ACC-210')!==t.amount+t.fee_cap||ledger(db,a.source)<excess)throw Error('Unfunded or mismatched exception');
+ Object.assign(t,{phase:'excess approved',fee_approval:a.id,evidence:approvalEvidence[a.id]});
+}
+function requestCover(db){
+ const t=transfer(db,payment),a=feeException,amount=approvedCompanyCost(t,t.fee_paid);
+ if(t.phase!=='complete'||!amount||t.company_fee!==amount||ledger(db,a.source)<amount||
+    ledger(db,'ACC-220')-ledger(db,a.destination)!==amount||transfer(db,replenishment))throw Error('Unverified or duplicate funding request');
+ createTransfer(db,replenishment,'company',amount,'Cover/'+t.id);
+ Object.assign(transfer(db,replenishment),{phase:'dispatching',approval:a.id,evidence:'EVD-025'});
+}
+function checkCover(db,r){
+ const t=transfer(db,payment),fund=transfer(db,replenishment),a=feeException;
+ if(!fund||fund.direction!=='company'||fund.reference!==r.reference||fund.approval!==a.id||fund.wallet_id!==null||
+    t.phase!=='complete'||!approvedCompanyCost(t,t.fee_paid)||t.company_fee!==fund.amount||fund.amount!==a.excess||
+    r.asset!==a.asset||r.source!==a.source||r.destination!==a.destination||r.debit!==fund.amount||
+    r.credit!==r.debit||r.fee!==0n||ledger(db,a.source)<fund.amount||
+    ledger(db,'ACC-220')-ledger(db,a.destination)!==fund.amount)throw Error('Funding evidence mismatch');
+ return fund;
+}
+function confirmCover(db,r){
+ const fund=checkCover(db,r);
+ if(fund.phase!=='dispatching'||fund.evidence!==r.dispatch||fund.chain_id||r.id!=='RCP-013')throw Error('Unmatched funding receipt');
+ Object.assign(fund,{phase:'confirmed',chain_id:r.id,evidence:'EVD-026'});
+}
+function postCover(db){
+ const fund=checkCover(db,fundingReceipt);
+ if(fund.phase!=='confirmed'||fund.chain_id!==fundingReceipt.id||fund.evidence!=='EVD-026')throw Error('Funding is not ready to post');
+ quote(db,'PRC-007',2450n,'10:31');
+ enter(db,'ENT-072',fund.id,'coverage restored','BAT-072',fund.evidence,'PRC-007',pair('ACC-110','ACC-115',fund.amount));
+ fund.phase='complete';
+}
+function closeOverrun(db,prev){
+ const fund=transfer(db,replenishment);
+ if(steps[prev]?.key!=='F.7'||fund?.phase!=='complete'||fund.evidence!=='EVD-026'||
+    verify(db).length||!compareInventory(prev,db).ok)throw Error('Overrun is not reconciled');
+ fund.evidence='EVD-027';
+}
+function registerOverrun(){
+ scenario('overrun','Cover a fee overrun','OUT 09',['Custodian','Transfer desk','Approver','Treasury','Journal'],
+ 'Follow a different outcome of Order-73. The custodian accepted one instruction. Cedar already has 20.25 TKN in Clearing and 29.75 TKN available. The fee limit is still 0.25 TKN.',[
+ ['F.1',0,1,'Confirm the overrun','Receipt RCP-012 is final. Of the 50.00 TKN input, Rowan got 20.00 and the custodian kept 29.70. The 0.30 network fee exceeds Cedar’s limit by 0.05. Block a second send or refund.',confirmOverrun],
+ ['F.2',3,1,'Check company funds','The full 20.30 TKN left custody. Keep it on the timing schedule. Statement EVD-022 brings the company’s existing 1.00 TKN treasury into this example. Entry ENT-070 records its opening balance. Nothing has reached Vault yet.',includeTreasury],
+ ['F.3',2,1,'Approve the company share','APR-004 authorizes the company to cover exactly 0.05 TKN on RCP-012. Cedar’s original approval stays at 0.25. Keep the full 20.25 commitment until settlement posts.',approveExcess],
+ ['F.4',1,4,'Post the full outflow','Entry ENT-071 clears 20.25 TKN, debits Network fee expense 0.05 and credits Vault 20.30. Cedar gets no refund and owes no extra tokens. ENT-071F earns the separate $1.25 service fee.',settleSend],
+ ['F.5',3,0,'Request replenishment','Vault and custody agree at 29.70 TKN. We still owe Cedar 29.75. Treasury requests a single 0.05 TKN transfer to restore backing under key Cover/TRF-073. A request alone moves no balance.',requestCover],
+ ['F.6',0,1,'Verify the top-up','The custodian confirms RCP-013. The company’s separate treasury fell to 0.95 TKN and Cedar’s backing rose to 29.75. This internal movement costs nothing. Record the incoming 0.05 as a timing item until the journal catches up.',db=>confirmCover(db,fundingReceipt)],
+ ['F.7',1,4,'Restore Vault','Entry ENT-072 debits Vault and credits Company treasury for 0.05 TKN. Remove the timing item. The expense remains recorded once. Cedar’s wallet and the USD invoice stay unchanged.',postCover],
+ ['F.8',4,2,'Reconcile and close','Match both receipts to the journal. Vault and custody each cover Cedar’s 29.75 TKN. Treasury holds 0.95 TKN, Clearing is zero and both timing items are gone. Save sign-off EVD-027.',closeOverrun]
+ ]);
+}
+
+
 scenario('receive-clear','Release after clearance','L1.5',reviewActors,
  'A new decision permits the customer to use the asset. Preserve the restriction entry. This example accrues the usual $1 only on release.',[
  ['R1.1',0,1,'Check the clearance','Clearance EVD-012 covers the full restricted credit on entry ENT-041. It supersedes the restriction without editing its history.'],
@@ -2338,6 +2617,7 @@ scenario('unhold','Lift the review hold','H.4',reviewActors,
  ['H.7',1,4,'Lift the review hold once','Remove exactly 29.75 TKN from review under lock with the case disposition. This creates no new claim or income.',db=>{db.wallets[0].review=0n}],
  ['H.8',4,3,'Recompute availability','50.00 TKN booked minus 20.25 TKN still reserved leaves 29.75 TKN available. No entries, postings or prices changed.']
 ]);
+registerOverrun();
 const issues=states.map((db,i)=>verify(db,stateAt(locations[i].prev)));
 const passCount=issues.filter(v=>!v.length).length;
 
@@ -2349,8 +2629,8 @@ const chapters=[
   ['availability','What can I spend?','Place a hold, approve a withdrawal and see why the available balance falls only once.'],
   ['inbound','An inbound transfer','Trace 50.00 TKN from a custody notification to a credit the customer can spend.'],
   ['outbound','An outbound transfer','Cedar wants to send 20.00 TKN. Follow the hold, the approval and the payment to see when the tokens actually leave custody.'],
-  ['settlement','Settlement & fees','Calculate what Cedar gets back. Apply the same rule to three networks and see when a payment needs review.'],
-  ['decisions','Freezes, releases & returns','Choose a compliance decision and follow the money through each possible outcome.'],
+  ['settlement','Settlement & fees','Calculate what Cedar gets back. Trace a fee overrun from the final receipt to company funding, then see how Cedar pays the separate USD invoice.'],
+  ['decisions','Freezes, releases & returns','Follow a decision to restrict, release or return funds. See how the company covers a fee above the customer’s limit.'],
   ['failures','When a request fails','Investigate a timeout, restore a damaged ledger and decide when it is safe to restart.'],
   ['assets','Other assets & rails','Compare two ways to pay, follow a bank transfer and see who pays the network when a transfer fails.'],
   ['reconcile','Reconciling the books','Trace a refund through the journal and wallet. Then compare the ledger with the assets the custodian actually holds.'],
@@ -2534,7 +2814,7 @@ function pathDiagram(items,label){
 // Step-by-step service sequence and journal explorer.
 const compact={
  wallets:['id','asset','booked','reserved','review'],
- transfers:['id','direction','amount','phase','fee_cap','fee_paid','hold','chain_id'],
+ transfers:['id','direction','amount','phase','fee_cap','fee_paid','customer_fee','company_fee','fee_approval','hold','chain_id'],
  entries:['id','transfer_id','event','batch'],
  postings:['id','entry_id','account_id','side','asset','amount','price_id'],
  accounts:['id','name','asset','normal','total'],
@@ -2558,11 +2838,13 @@ function balanceGrid(i,j){
  const balances=checkpointFigures(i),before=checkpointFigures(j);
  const gap=balances['At custodian']-balances.Vault;
  const unit=showBaseUnits?'TKN base units':'TKN';
- const waiting=gap?`<p class="waiting"><b>Timing gap</b> · ${displayBalance(abs(gap))} ${unit} ${gap>0n?'arrived at':'left'} the custodian. Vault will change when we record the ${gap>0n?'deposit':'outflow'}.</p>`:'';
+ const c=locations[i]?.path==='overrun'?compareInventory(i).coverage:null;
+ const waiting=gap?`<p class="waiting"><b>Timing gap</b> · ${displayBalance(abs(gap))} ${unit} ${gap>0n?'arrived at':'left'} the custodian. Vault will change when we record the ${gap>0n?(c?'top-up':'deposit'):'outflow'}.</p>`:'';
+ const treasury=c?.treasury!=null?`<p class="funding-status ${c.ready?'covered':''}"><b>${c.signedOff?'Reconciled':c.ready?'Ready for sign-off':c.received?'Top-up awaiting posting':c.paid?'Backing short by '+displayBalance(c.gap)+' '+unit:'Settlement pending'}</b><br>Company treasury · ${displayBalance(c.treasury)} booked · ${displayBalance(c.physical)} on statement (${unit})</p>`:'';
  return `<div class="balance-grid" role="group" aria-label="Balances in ${unit}, fees in USD">${Object.entries(balances).map(([k,v])=>{
  const change=v-before[k],fee=k.startsWith('Fees');
  return `<div class="${change?'changed':''} ${k==='Available'?'spend':''}"><span>${k}</span><strong>${fee?usd(v):displayBalance(v)}</strong>${change?`<small>${fee?'+'+usd(change):(change>0n?'+':'')+displayBalance(change)}</small>`:''}</div>`;
- }).join('')}${waiting}</div>`;
+ }).join('')}${waiting}${treasury}</div>`;
 }
 function journal(db,entries=db.entries){
  if(!entries.length)return '<p class="fine">No entries at this point.</p>';
@@ -2587,7 +2869,7 @@ function stepCard(path,n){
   const p=paths[path],i=stepIndex(path,n),s=n?steps[i]:null,db=stateAt(i),j=n?locations[i].prev:i;
  const writes=s?Object.values(s.write).reduce((v,rows)=>v+rows.length,0):0;
   const tags=s?.write.entries?badge('green','Journal commit'):!n?badge('','Opening'):writes?badge('','Row update'):badge('','No writes¹');
-  const rate=db.prices.at(-1),t=db.transfers.at(-1);
+  const rate=db.prices.at(-1),t=path==='overrun'?transfer(db,replenishment)??transfer(db,payment):db.transfers.at(-1);
   return `<div class="trace-brief" aria-live="polite" aria-atomic="true">
    <div class="bar-title"><span class="sender">${s?'<b>'+s.key+'</b>':''}${s?s.from+' → '+s.to:'Starting balances'}</span>${tags}</div>
    <h3>${s?s.name:'Before the first call'}</h3><p>${s?s.action:brief[path]}</p>
@@ -2599,6 +2881,7 @@ function stepCard(path,n){
   </div>`;
 }
 function branches(path){
+ if(path==='overrun')return `<div class="sublinks"><b>Review the entries</b>${chapterLink(6,'/overrun','Compare both inventories')}${chapterLink(6,'/invoice','Follow the USD invoice')}</div>`;
  const next={'receive-lock':['receive-clear','receive-reject'],'send-lock':['send-clear','resume','send-reject'],review:['unhold']};
  if(!next[path])return '';
  return `<div class="sublinks"><b>After step ${checkKey(last(path))}</b>${next[path].map(p=>chapterLink(7,'/'+p,descriptions[p])).join('')}</div>`;
@@ -2945,6 +3228,7 @@ function foundationsChapter(){
  ${lab('Practice · three entries',printMode?'Check the three entries':'Can you record each event?',widget('exercise',entryControls))}
  ${section('Find the accounts in the ledger',`<p>Each account has an ID, a unit of measure and a normal side. To find its balance, add the postings on the normal side and subtract those on the opposite side.</p>
  ${scrollTable(['ID','Account','Increases with','Unit','Purpose'],chart.map(([id,title,asset,side,w,why])=>[id,title,side==='DR'?'Debit':'Credit',asset,why]),'Chart of accounts','chart stack')}
+ <p>The <a href="#settlement/overrun">fee overrun</a> adds three TKN accounts. Company treasury holds the company’s tokens, Opening equity records its starting capital and Network fee expense records the cost it absorbs.</p>
  <details><summary>What do the codes in the deposit mean?</summary><p>Entry <b>ENT-010</b> has two postings. Posting <b>PST-001</b> debits Vault and posting <b>PST-002</b> credits Clearing. Both carry the same <code>entry_id</code> and refer to price <b>PRC-001</b> for reporting. An <b>ACC</b> code identifies the account on each line.</p>
  <p>The 100 and 400 series track the company’s assets and income. The 200 series tracks what we owe Cedar. In a larger ledger, each customer wallet has its own liability accounts.</p></details>`)}
  ${section('Follow the original 50.00 TKN',`<p>Now imagine Cedar wants to pay someone 20.00 TKN. We set aside an extra 0.25 TKN for the network. The actual fee is 0.15 TKN, so 0.10 TKN becomes available again.${printMode?'':' The gray stripe shows how much left custody.'}</p>${widget('overview',overview)}
@@ -2979,7 +3263,7 @@ function overview(){
 
 const schemaNotes={
  wallets:['The wallet copies the balance of Customer. Subtract active holds to find what Cedar can spend.','WAL-017',{owner:'Customer key',asset:'Denomination',booked:'Mirrors account ACC-220',reserved:'Sum of transfer holds',review:'Other unavailable units'}],
- transfers:['Bay charges the fee in TKN. Cedar authorizes a ceiling and pays the verified cost. NULL means no network fee has been posted. A posted zero means the payment carried no network fee.','TRF-073',{wallet_id:'→ wallets.id',reference:'Unique source identity within network',direction:'in or out',hold:'Pending reservation only',fee_cap:'Maximum network fee Cedar approved',fee_paid:'Verified TKN fee posted at settlement',approval:'Outgoing approval, retained as history after a stop',chain_id:'Original receipt or payment ID',evidence:'Last saved proof reference',phase:'Lifecycle state',amount:'Principal only'}],
+ transfers:['Bay charges in TKN. The network fee equals the customer share plus the company share. NULL means no network fee has been posted. A posted zero means the payment carried no network fee.','TRF-073',{wallet_id:'→ wallets.id, empty for company movements',reference:'Unique source identity within network',direction:'in, out or company',hold:'Pending reservation only',fee_cap:'Maximum network fee Cedar approved',fee_paid:'Full verified network cost posted at settlement',customer_fee:'Cedar’s share, up to the agreed limit',company_fee:'Approved company share of the network fee',fee_approval:'Separate decision authorizing an excess',approval:'Original approval, retained after a stop',chain_id:'Original receipt or payment ID',evidence:'Last saved proof reference',phase:'Lifecycle state',amount:'Principal only'}],
  entries:['Each entry records an event. A batch groups entries we save together, such as the payment in TKN and the fee in USD.','ENT-060',{transfer_id:'→ transfers.id',event:'Unique with transfer_id for these single-use events',proof:'Immutable evidence reference',batch:'Atomic transaction group'}],
  postings:['Each debit or credit has its own posting ID. Group postings by <code>entry_id</code> and check that debits equal credits for each asset.','PST-010',{account_id:'→ accounts.id',entry_id:'→ entries.id',asset:'Must match the account',side:'DR or CR',amount:'Positive base units',price_id:'→ prices.id for TKN, null for USD'}],
  accounts:['Vault tracks the company’s total in custody. Each wallet has its own Customer, Clearing and Restricted accounts.','ACC-110',{name:'Purpose',asset:'Balance unit',normal:'Side that increases total',wallet_id:'→ wallets.id for customer accounts only',total:'Running normal-side balance'}],
@@ -3019,7 +3303,7 @@ function schemaMap(){
  <details><summary>See all ${rows.length} fields in ${t}</summary>${scrollTable(['Column','Type','Example','Meaning'],rows,t+' teaching schema','schema stack')}</details>
  ${rowsButton(last('send'),'Inspect all six tables')}</div>`;
 }
-const moneyFields=new Set(['booked','reserved','review','hold','amount','fee_cap','fee_paid','total','cents']);
+const moneyFields=new Set(['booked','reserved','review','hold','amount','fee_cap','fee_paid','customer_fee','company_fee','total','cents']);
 function atomic(){
  const id=lessonState.Failure||'commit';
  const early=id==='early',late=id==='late',a=states[milestones[early?'OUT 13':'OUT 14']];
@@ -3193,7 +3477,7 @@ function outboundChapter(){
  section('Read the outgoing journal',`<p>Price PRC-002 is $26.00 per TKN at authorization. Price PRC-003 is $24.50 per TKN at settlement. Cedar now owes $1.00 for the deposit plus $1.25 for the payment, a total of $2.25 in Fee claims. These service fees leave the TKN balance unchanged.</p>
  ${journalFor('send')}${rowsButton(milestones['OUT 14'],'Inspect the settlement commit')}
  <p>Compare a stop before submission with a confirmed payment that costs more than expected.</p>
- <div class="actions">${chapterLink(7,'/cancel','Cancel before dispatch')}${chapterLink(6,'','Test the network fee')}</div>`);
+ <div class="actions">${chapterLink(7,'/cancel','Cancel before dispatch')}${chapterLink(6,'/overrun','Cover a fee overrun')}${chapterLink(6,'/invoice','Collect the USD fees')}</div>`);
 }
 // The same four quantities appear in the payment, the network examples and Case 17.
 function feeEquation(plan,unit='TKN',format=tokenAmount){
@@ -3212,7 +3496,7 @@ function feeResult(){
  ${over?note('Stop automatic settlement.','The confirmed fee exceeds Cedar’s limit by <b>'+tok(excess)+'</b>. The entire <b>'+tok(spent)+' left custody</b>. Track that outflow until it posts. Leave '+tok(plan.setAside)+' in Clearing. Resolve who funds the excess before charging Cedar, releasing funds or earning the service fee.','warn'):
  feeEquation(plan)}
  ${tokenMetrics([['Left custody',spent],['At custodian',incoming-spent],[over?'Vault before posting':'Vault after',over?incoming:incoming-spent,over?'risk':''],[over?'Available in review':'Available after',next,over?'':'highlight']])}
- ${over?(actual===30n?openControlAt('OUT 12','reconcile','Reconcile this outflow','overrun'):''):`<p>${tok(sendQty)} sent + ${tok(actual)} in fees = <b>${tok(spent)} out of custody.</b> ${released?'Credit '+tok(released)+' back to Customer.':'There is nothing to release. Omit the zero credit.'}</p>
+ ${over?`<div class="buttons">${actual===30n?openControlAt('F.1','reconcile','Reconcile this outflow'):''}${chapterLink(6,'/overrun','Work through a 0.30 TKN fee')}</div>`:`<p>${tok(sendQty)} sent + ${tok(actual)} in fees = <b>${tok(spent)} out of custody.</b> ${released?'Credit '+tok(released)+' back to Customer.':'There is nothing to release. Omit the zero credit.'}</p>
  ${scrollTable(['Side','Account','Amount','Base units'],rows,'Balanced TKN settlement','stack entry-lines')}
  <p class="fine">Clearing ends at zero. A separate entry in this batch bills $1.25 in USD by debiting Fee claims and crediting Fee income.</p>`}`;
 }
@@ -3285,7 +3569,8 @@ function settlementChapter(){
  return section('How much can Cedar get back?',`<p>We use <b>actual cost with an agreed limit</b>. Rowan must receive the full 20.00 TKN. Cedar agrees to pay the verified network cost up to 0.25 TKN on top. That puts 20.25 TKN out of reach until the payment is resolved.</p>
  ${formula('Set aside = requested amount + fee budget<br>Released = set aside − delivered amount − Cedar’s fee')}
  <p>Calculate <b>once per asset</b>, in whole base units. Verify delivery and cost separately. Cedar’s fee is the network cost Cedar agreed to cover. With company sponsorship, Cedar’s fee budget and charge are both zero. The USD service invoice stays separate.</p>
- <p>Wait if the outcome is uncertain. If the cost would exceed the limit, stop before sending. If an overrun has already happened, reconcile it before posting.</p>`,'fee-rule')+
+ <p>Wait if the outcome is uncertain. If the cost would exceed the limit, stop before sending. For a confirmed overrun, verify the actual outflow and resolve who covers it before posting.</p>
+ <div class="actions">${chapterLink(6,'/overrun','Follow a confirmed overrun')}${chapterLink(6,'/invoice','How does Cedar pay in USD?')}</div>`,'fee-rule')+
  lab('Fee simulator','What does the receipt change?',widget('fee-simulator',feeLab))+
  section('Why the journal has a third line',`<p>In the original example, we clear all 20.25 TKN set aside for this payment. Only 20.15 TKN left custody. The remaining 0.10 TKN belongs back in Customer. The two credits together equal the debit.</p>
  ${figure('In base units, the same entry reads 2,025 = 2,015 + 10. The wallet rises from 29.75 to 29.85 TKN.',`<div class="split-map">
@@ -3299,8 +3584,10 @@ function settlementChapter(){
  ${rowsButton(milestones['OUT 14'],'Trace entry ENT-060 to its postings')}
  <p>Crediting Customer makes the unused amount spendable again. The custodian sends no second payment.</p>
  <details><summary>How could a fee exceed the limit?</summary><p>The cap is Cedar’s agreement with the company. A replacement transaction could have a higher fee, or another attempt could also cost money. Check exposure before each submission. If a 0.30 TKN fee is already final, account for all 20.30 TKN that left custody and investigate the 0.05 TKN excess. Any company contribution needs its own funds and approval.</p></details>`,'settlement-entry')+
+ lab('Confirmed fee overrun','Who covers the extra 0.05 TKN?',widget('overrun',overrunLab),'fee-case')+
  lab('Network evidence','Where does the fee come from?',widget('networks',networkLab))+
  section('Which amount changes the wallet?',`${scrollTable(['Measure','Original amount','What it means'],[['Price','$24.50 per TKN','The rate used to report the dollar value of the tokens.'],['Network fee','0.15 TKN','Cedar pays this verified cost. In all, 20.15 TKN leaves custody.'],['Service fee','$1.25','The company earns this amount and adds it to Cedar’s dollar invoice.']],'Distinct prices and fees','stack measures')}`)+
+ lab('USD invoice','How does Cedar pay the service fees?',widget('invoice',invoiceLab),'fee-case')+
  lab('Valuation','Does the price change the refund?',`<p>Consider a different settlement quote. Price PRC-002 stays fixed at $26.00 per TKN. Stored prices use cents per whole asset.</p>
  ${slider('price','Settlement quote',1000n,4500n,1n,2450n,reprice,'USD / TKN')}
  ${presets('price',[['Original · $24.50',2450],['Match price PRC-002',2600]])}
@@ -3310,9 +3597,75 @@ function settlementChapter(){
 }
 
 
+// Read the actual legs at each commit. This summary and the inspector share the same history.
+function settlementRows(events,caption){
+ const rows=events.map(([key,id,label])=>{
+   const i=milestones[key],lines=legsFor(stateAt(i),id);
+   const side=code=>lines.filter(l=>l.side===code).map(l=>
+     `<span>${labels[l.account_id]} <b>${l.asset==='USD'?usd(l.amount):tok(l.amount)}</b></span>`).join('');
+   return [`<a href="${chapterHref(i)}">${label}</a><small>${id}</small>`,side('DR'),side('CR')];
+ });
+ return scrollTable(['Event','Debit','Credit'],rows,caption,'stack settlement-postings');
+}
+function overrunLab(){
+ const confirmed=compareInventory(milestones['F.1']),posted=compareInventory(milestones['F.4']);
+ const plan=bayObservation(milestones['F.4']).calculation;
+ const checkpoints=[['F.2','Under review'],['F.4','Payment posted'],['F.6','Top-up confirmed'],['F.8','Reconciled']];
+ const comparison=checkpoints.map(([key,title])=>{
+   const i=milestones[key],f=compareInventory(i),c=f.coverage;
+   return [`<a href="${chapterHref(i)}">${title}</a>`,...[c.clearing,f.vault,f.outside,c.treasury,c.physical].map(tokenAmount)];
+ });
+ return `<p>Take a different ending to the same payment. Final receipt <b>RCP-012</b> shows 20.00 TKN delivered to Rowan and a ${tok(plan.cost)} network fee. The custodian holds ${tok(confirmed.outside)}. Cedar approved at most ${tok(plan.charge)} for the network.</p>
+ ${formula('50.00 − 20.00 − 29.70 = <b>0.30 TKN network fee</b><br>0.30 − 0.25 = <b>0.05 TKN for the company to cover</b>')}
+ <p>The signed inputs and outputs already imply the fee. Investigate why the company allowed this spend through. Stop automatic settlement, keep ${tok(plan.setAside)} in Clearing and track the full ${tok(-confirmed.timing)} outflow while the team checks the receipt. Sending again would pay Rowan twice.</p>
+ <div class="buttons">${chapterLink(7,'/overrun/1','Walk through all eight steps')}${openControlAt('F.1','reconcile','Check the receipt')}</div>
+ <h3>Who pays the network fee?</h3>
+ <p>Cedar pays ${tok(plan.charge)} from the original commitment. The company has 1.00 TKN in a separate treasury. Its opening entry records these existing funds once. Approval <b>APR-004</b> authorizes the company to cover exactly ${tok(plan.sponsorCost)} on this receipt.</p>
+ ${feeEquation(plan)}
+ ${settlementRows([['F.2','ENT-070','Open treasury'],['F.4','ENT-071','Settle payment']],'Opening company funds and recording the payment')}
+ ${note('The journal balances. Customer backing is short.',`Vault and custody both show ${tok(posted.vault)}. We owe Cedar ${tok(posted.coverage.customer)}. The expense records who bears the extra ${tok(posted.coverage.gap)}. It puts no tokens into custody.`,'warn')}
+ <h3>How does the company close the gap?</h3>
+ <p>Treasury requests one transfer under <code>Cover/TRF-073</code>. The request moves nothing. Receipt <b>RCP-013</b> confirms a fee-free internal transfer of ${tok(fundingReceipt.credit)} from company treasury to customer custody. Until it posts, add five base units to expected Vault holdings and subtract five from expected treasury holdings.</p>
+ ${settlementRows([['F.7','ENT-072','Post top-up']],'Recording the company transfer')}
+ <p>Compare the books with both statements in TKN. Cedar’s wallet stays at <b>29.75 TKN</b> throughout. The top-up moves assets between accounts. It creates no second expense, wallet credit or service fee.</p>
+ ${scrollTable(['Checkpoint · TKN','Clearing','Vault','At custodian','Treasury book','Treasury held'],comparison,'Payment and company funding in TKN','values stack backing')}
+ ${formula('Customer custody = Vault = Cedar’s claim = <b>29.75 TKN</b><br>Company treasury = 1.00 − 0.05 = <b>0.95 TKN</b>')}
+ <p>Match both receipts, clear all timing adjustments and verify that Clearing is zero. The reviewer records sign-off <b>EVD-027</b>. The company has absorbed 0.05 TKN. Cedar still owes the separate USD invoice.</p>
+ <div class="buttons">${openControlAt('F.4','reconcile','Inspect the shortfall')}${openControlAt('F.8','reconcile','Check the close')}${chapterLink(6,'/invoice','Follow the USD invoice')}</div>
+ <details><summary>What if the payment already posted?</summary><p>Confirmation means the payment happened. Posting means we recorded it. Here we discovered the excess before posting. Suppose we had already cleared 20.25 TKN against Vault with no refund. Preserve that entry. Once approved, record only the missing 0.05 TKN as a debit to Network fee expense and a credit to Vault. Replenish on a separate receipt as before. Avoid a second debit to Clearing or a second USD fee.</p></details>
+ <details><summary>Does every overrun need a top-up?</summary><p>Check which account actually paid. If the statements show 20.25 TKN leaving customer custody and 0.05 TKN leaving company treasury directly, keep both settlement debits. Credit Vault 20.25 TKN and Company treasury 0.05 TKN. Customer custody already holds 29.75 TKN. A second transfer would overfund it.</p></details>`;
+}
+
+// A later USD receipt illustrates collection without changing the six-table transfer history.
+function invoiceBalances(db,received=0n){
+ const billed=ledger(db,'ACC-120'),income=ledger(db,'ACC-410');
+ requireUnits(received);
+ if(received!==0n&&received!==billed)throw Error('Expected a full invoice payment');
+ const collection=received?pair('USD cash','ACC-120',received):[];
+ return {billed,collection,income,cash:received,due:billed-received,tokens:available(db.wallets[0])};
+}
+function invoiceLab(){
+ const db=stateAt(last('overrun')),open=invoiceBalances(db),paid=invoiceBalances(db,open.billed);
+ const mode=lessonState.Invoice??'due',view=mode==='paid'?paid:open;
+ const balance=s=>metrics([['Cedar owes',usd(s.due),s.due?'':'highlight'],['Cash received',usd(s.cash)],['Fee income',usd(s.income)],['Cedar’s wallet',tok(s.tokens)]]);
+ const receipt=paid.collection.map(([account,side,cents])=>(side==='DR'?'Debit ':'Credit ')+(labels[account]??account)+' <b>'+usd(cents)+'</b>');
+ const collection=`<p>Cedar pays the invoice in dollars from outside the TKN wallet. Match the confirmed USD receipt to Cedar, the invoice reference and the full amount. Record the receipt once.</p>
+ ${formula(receipt.join('<br>'))}
+ <p>The payment clears Fee claims. Fee income stays at ${usd(paid.income)} because the company already earned both fees.</p>`;
+ return `<p>Cedar agreed to pay service fees in USD. The wallet holds TKN, so the company bills Cedar in dollars. Each service creates a <b>receivable</b>, the amount Cedar owes. No tokens are sold or deducted to pay this bill.</p>
+ ${settlementRows([['IN 09','ENT-020F','Deposit released'],['F.4','ENT-071F','Payment settled']],'USD service fees earned on the overrun path')}
+ <p>This invoice follows the overrun ending, where Cedar keeps 29.75 TKN. The <a href="#outbound/14">original 29.85 TKN ending</a> uses ENT-060F instead of ENT-071F. Either ending earns the same $1.25 once. The company covers the excess network cost separately in TKN.</p>
+ ${printMode?`<h3>Invoice due</h3>${balance(open)}<h3>Payment received</h3>${collection}${balance(paid)}`:
+  `${choices('Invoice',[['due','Invoice due'],['paid','Payment received']],mode)}
+  <div aria-live="polite">${balance(view)}
+  ${view.due?`<p><b>$1.00 + $1.25 = ${usd(view.due)} due.</b> The transfer history ends here. Sending the invoice creates no further entry. Choose <b>Payment received</b> to see what happens when Cedar pays in full.</p>`:collection}</div>
+  <div class="buttons">${rowsButton(milestones['F.4'],'Inspect the service fee batch')}${chapterLink(6,'/overrun','Review the network fee')}</div>`}`;
+}
+
+
 const branchGroups=[
  ['Incoming receipt',['receive-lock','return','receive-clear','receive-reject']],
- ['Outgoing instruction',['decline','cancel','send-lock','send-clear','resume','send-reject']],
+ ['Outgoing instruction',['decline','cancel','send-lock','send-clear','resume','send-reject','overrun']],
  ['Another affected recipient',['review','unhold']]
 ];
 const alternatives=branchGroups.flatMap(([,ids])=>ids);
@@ -3340,7 +3693,7 @@ function decisionsChapter(){
  const comparison=`
  ${section('Choose a different ending',`<p>Both stops have the same calculation. With non-execution proved, 20.25 set aside − 0 delivered − 0 charged releases all 20.25 TKN. A decline removes a wallet hold. A cancellation after approval moves the claim from Clearing or Restricted back to Customer. Both leave Cedar with 50.00 TKN to spend.</p>
  ${printMode?'':branchMap()}
- ${printMode?'':'<details><summary>Compare all 12 closing balances</summary>'}
+ ${printMode?'':'<details><summary>Compare all '+alternatives.length+' closing balances</summary>'}
  <p class="fine">Amounts are in TKN. “New fee” counts only the USD service fee earned on this path. A $0.00 here can leave the earlier $1.00 deposit fee on the invoice.</p>
  ${scrollTable(['Outcome','Starts after','At custodian','Available','Restricted','Reserved','Review','New fee'],rows,'Closing balances by branch','values stack closings')}
  <p class="fine">Lifting the review hold leaves 20.25 TKN reserved for the earlier payment. The resumed payment includes its later settlement.</p>${printMode?'':'</details>'}`)}
@@ -3358,7 +3711,7 @@ function decisionsChapter(){
  ${formula('29.85 + 20.00 = <b>49.85 TKN available to Cedar</b>')}
  <p>Cedar started with 50.00 TKN. The original network fee of 0.15 TKN accounts for the difference. The $2.25 receivable stays unchanged unless a separate fee adjustment is authorized. If an initial deposit was credited to the wrong wallet, stop further spending, determine ownership and exposure, then use a linked correction. Never force a wallet below zero to make a discrepancy disappear.</p></details>`)}`;
  if(printMode)return intro+comparison+alternatives.map(printSteps).join('');
- return intro+picker+comparison;
+ return (path==='overrun'?`<p>Rowan received the payment. Who covers the fee above Cedar’s limit? At <b>step 4</b> the journal balances while custody is short. At <b>step 8</b> check the company transfer and the remaining customer claim. ${chapterLink(6,'/overrun','See the journal and balance comparison')}</p>`:intro)+picker+comparison;
 }
 function branchMap(){
  const branches=[
@@ -3368,7 +3721,7 @@ function branchMap(){
  ];
  const link=id=>`<a href="${url(7,'/'+id)}" ${selectedPath===id?'aria-current="true"':''}>${descriptions[id]} ${icon('next',15)}</a>`;
  return `<div class="tree">${branches.map(([label,first,next])=>`<div class="tree-path"><strong>${label}</strong><div class="root-nodes">${first.map(link).join('')}</div><div class="bracket"></div><div class="leaves"><small>${label==='Shared receipt'?'After review':'After restriction'}</small>${next.map(link).join('')}</div></div>`).join('')}</div>
- <p class="fine"><b>Without a restriction</b> · ${chapterLink(7,'/return','Return before release')} ${chapterLink(7,'/decline','Decline before approval')} ${chapterLink(7,'/cancel','Cancel after approval')}</p>`;
+ <p class="fine"><b>Without a restriction</b> · ${chapterLink(7,'/return','Return before release')} ${chapterLink(7,'/decline','Decline before approval')} ${chapterLink(7,'/cancel','Cancel after approval')} ${chapterLink(7,'/overrun/1','Cover a confirmed fee overrun')}</p>`;
 }
 document.addEventListener('change',e=>{
  if(e.target.id==='branch')location.hash=url(7,'/'+e.target.value);
@@ -3530,7 +3883,7 @@ function assetsChapter(){
  lab('Bank transfer','Why is the bank’s credit our debit?',widget('wire',wireLab))+
  lab('Two different assets','Who pays when a token transfer fails?',widget('gas',gasLab))+
  section('How to identify the right asset',`<p>A payment <b>rail</b> is the system that moves the money. Different systems use different evidence. Two tokens can share a symbol. Check the network and the issuing contract or native currency before adding balances. Treat a bridged token on another network separately until you can prove the conversion and settlement.</p>
- <details><summary>Where does a failed attempt’s fee go in the ledger?</summary><p>The six-table example uses <code>fee_cap</code> and <code>fee_paid</code> on a completed TKN withdrawal. That works because Bay charges in TKN and this payment has one successful attempt.</p>
+ <details><summary>Where does a failed attempt’s fee go in the ledger?</summary><p>Bay charges in TKN and the example has one successful attempt. The completed withdrawal records the agreed limit in <code>fee_cap</code> and the full cost in <code>fee_paid</code>. The <a href="#settlement/overrun">overrun example</a> splits that cost between <code>customer_fee</code> and <code>company_fee</code>.</p>
  <p>For vouchers and fuel, keep a record of each attempt with its payer and fee asset. Attach the receipt, verified cost and outcome when known. Link fuel postings to the attempt even if no vouchers move. Record the customer’s share separately and enforce a unique charge per order and network transaction.</p></details>
  ${scrollTable(['Rail','Movement key','Finality evidence'],[
  ['Output-based chain','Network, transaction and output index','Canonical block and applicable depth'],
@@ -3683,6 +4036,7 @@ function reconcileChapter(){
  ${section('When a zero difference is misleading',`<p>Two errors can cancel. Compare individual movements as well as totals. Reconcile liabilities by wallet and asset, separate the company’s inventory from customer backing and test restrictions independently. A claim on a customer cannot substitute for assets in custody.</p>
  <p><b>Wrong output.</b> At step IN 06, Cedar’s transfer identifies output 2 of receipt RCP-007. The test statement shows 5,000 units at output 3. The totals match, but the statement cannot prove that those units belong to Cedar.</p>
  <p><b>Offsetting errors.</b> Return to Cedar’s transfer alone at step OUT 12. An extra credit of 4 and an unrelated debit of 4 cancel in the total. Neither matches a journal entry. Investigate both before signing off.</p>
+ <p><b>Uncovered claim.</b> At <a href="#decisions/overrun/4">step F.4</a> Vault agrees with custody at 29.70 TKN. We owe Cedar 29.75 TKN. The company has recognized the expense, but its tokens are still in a separate treasury. Compare this with <a href="#decisions/overrun/8">the close after funding</a>.</p>
  <div class="buttons">${openControlAt('IN 06','reconcile','Test the wrong output','identity')}${openControlAt('OUT 12','reconcile','Test offsetting errors','offset')}</div>
  ${note('Close the period deliberately.','Save the population, evidence, query version, timing items, exceptions and reviewer approval. Late entries need a posting date and an effective date. Reopen or adjust a closed period only under an explicit accounting policy.')}`)}
  `;
@@ -3826,16 +4180,26 @@ CREATE TABLE wallets (
   UNIQUE (owner, asset)
 ) STRICT;
 CREATE TABLE transfers (
-  id TEXT PRIMARY KEY NOT NULL, wallet_id TEXT NOT NULL REFERENCES wallets(id),
-  direction TEXT NOT NULL CHECK (direction IN ('in','out')),
+  id TEXT PRIMARY KEY NOT NULL, wallet_id TEXT REFERENCES wallets(id),
+  direction TEXT NOT NULL CHECK (direction IN ('in','out','company')),
   amount INTEGER NOT NULL CHECK (amount > 0), phase TEXT NOT NULL,
   reference TEXT NOT NULL UNIQUE, fee_cap INTEGER CHECK (fee_cap >= 0),
-  fee_paid INTEGER CHECK (fee_paid >= 0), approval TEXT,
+  fee_paid INTEGER CHECK (fee_paid >= 0),
+  customer_fee INTEGER CHECK (customer_fee >= 0),
+  company_fee INTEGER CHECK (company_fee >= 0),
+  fee_approval TEXT CHECK (length(fee_approval) > 0), approval TEXT,
   hold INTEGER NOT NULL CHECK (hold >= 0), chain_id TEXT, evidence TEXT,
+  CHECK ((direction = 'company') = (wallet_id IS NULL)),
   CHECK ((direction = 'in' AND fee_cap IS NULL AND hold = 0 AND chain_id IS NOT NULL)
-      OR (direction = 'out' AND fee_cap IS NOT NULL)),
+      OR (direction = 'out' AND fee_cap IS NOT NULL)
+      OR (direction = 'company' AND fee_cap IS NULL AND hold = 0)),
   CHECK ((direction = 'out' AND phase = 'complete') = (fee_paid IS NOT NULL)),
-  CHECK (fee_paid IS NULL OR fee_paid <= fee_cap),
+  CHECK ((fee_paid IS NULL) = (customer_fee IS NULL)),
+  CHECK ((fee_paid IS NULL) = (company_fee IS NULL)),
+  CHECK (fee_paid IS NULL OR
+        (fee_paid = customer_fee + company_fee AND customer_fee = MIN(fee_cap, fee_paid))),
+  CHECK ((fee_approval IS NOT NULL) =
+        (direction = 'out' AND (phase = 'excess approved' OR COALESCE(company_fee, 0) > 0))),
   CHECK ((phase = 'reserved' AND direction = 'out' AND hold = amount + fee_cap)
       OR (phase <> 'reserved' AND hold = 0))
 ) STRICT;
@@ -3909,11 +4273,13 @@ LEFT JOIN held AS h ON h.wallet_id = w.id;`],
        SUM(CASE WHEN p.account_id = 'ACC-110' AND p.side = 'CR'
                 THEN p.amount ELSE 0 END) AS paid_from_vault,
        SUM(CASE WHEN p.account_id = 'ACC-220' AND p.side = 'CR'
-                THEN p.amount ELSE 0 END) AS returned_to_customer
+                THEN p.amount ELSE 0 END) AS returned_to_customer,
+       t.customer_fee, t.company_fee, t.fee_approval
 FROM transfers AS t
 JOIN entries AS e ON e.transfer_id = t.id AND e.event = 'payment final'
 JOIN postings AS p ON p.entry_id = e.id
-GROUP BY t.id, t.chain_id, t.amount, t.fee_cap, t.fee_paid;`]
+GROUP BY t.id, t.chain_id, t.amount, t.fee_cap, t.fee_paid,
+         t.customer_fee, t.company_fee, t.fee_approval;`]
 ];
 function sqlScript(i){
  const db=stateAt(i);
@@ -3944,7 +4310,7 @@ function queryOutputs(db){
  const payouts=db.entries.filter(e=>e.event==='payment final').map(e=>{
    const t=transfer(db,e.transfer_id),lines=legsFor(db,e.id);
    const outgoing=id=>sum(lines.filter(l=>l.side==='CR'&&l.account_id===id));
-   return [t.id,t.chain_id,t.amount,t.fee_cap,t.fee_paid,outgoing('ACC-110'),outgoing('ACC-220')];
+   return [t.id,t.chain_id,t.amount,t.fee_cap,t.fee_paid,outgoing('ACC-110'),outgoing('ACC-220'),t.customer_fee,t.company_fee,t.fee_approval??'NULL'];
  });
  return [unmatched,totals,holds,payouts];
 }
@@ -3952,7 +4318,7 @@ const queryHelp=[
  [['Entry','Asset','Lines','Difference'],'Group lines by entry and asset. Any group with fewer than two postings or a nonzero difference needs investigation. The outer join also detects an entry without lines.'],
  [['ID','Account','Unit','Stored','Rebuilt','Difference'],'Start each account at zero. Add its normal side and subtract the opposite side, including accounts with no activity. TKN is in base units and USD is in cents.'],
  [['Wallet','Booked','Customer','Reserved','Review','Live holds','Available','Result'],'Match the booked balance to the Customer account and reserved to the sum of transfer holds. Subtract both holds from booked. A case record must separately support the review amount.'],
- [['Transfer','Receipt','Principal','Budget','Fee','Vault credit','Customer credit'],'Compare the Vault credit to principal plus actual fee. The Customer credit should equal the budget less the fee. Independently confirm both amounts against the receipt.']
+ [['Transfer','Receipt','Principal','Budget','Network fee','Vault credit','Customer credit','Customer fee','Company fee','Fee approval'],'Vault credit equals principal plus the whole network fee. Customer credit equals the budget less the customer share. The company share requires separate approval. Verify each receipt and the scope of that approval independently.']
 ];
 function queryView(db,i){
  const outputs=queryOutputs(db);
@@ -4184,6 +4550,9 @@ function deskNav(){
 }
 function structuredView(i,n,path){
  const data=evidence(i),observation=bayObservation(i);
+ const db=stateAt(i),fund=transfer(db,replenishment);
+ if(transfer(db,payment)?.fee_approval===feeException.id)data.company_approval=feeException;
+ if(fund?.chain_id===fundingReceipt.id)data.funding_receipt=fundingReceipt;
  if(!n){
    data.opening_for=path;
    data.writes={};
@@ -4196,7 +4565,7 @@ function structuredView(i,n,path){
  <pre tabindex="0"><code>${esc(json(observation,2))}</code></pre></details>`:''}
  ${['writes','rows','context'].map((key,k)=>{
    const {writes,rows,...context}=data;
-   return `<details ${k===0?'open':''}><summary>${['Rows changed here','All rows at this point','Checkpoint and units'][k]}</summary><pre tabindex="0"><code>${esc(json([writes,rows,context][k],2))}</code></pre></details>`;
+   return `<details ${k===0?'open':''}><summary>${['Rows changed here','All rows at this point',data.company_approval?'Checkpoint, units and company evidence':'Checkpoint and units'][k]}</summary><pre tabindex="0"><code>${esc(json([writes,rows,context][k],2))}</code></pre></details>`;
  }).join('')}</div>`;
 }
 function testLayers(db,expected){
@@ -4218,85 +4587,37 @@ function layerReport({accounting,instructions,diffs}){
  ${diffs.length?scrollTable(['Row','Field','Original','Test copy'],diffs,'Fields changed in the test copy','values'):''}
  <details><summary>What do the three tests prove?</summary><p>Bookkeeping checks the two sides, linked rows, reconstructed totals and wallet arithmetic. Posting rules test account roles, event order, fees and destinations. The last check compares with the untouched example. In practice, preserve independent custody reports, approved terms and price observations. All three tests can pass if the original evidence was wrong.</p></details>`;
 }
-function historyTo(i){
- const list=[];
- for(let k=i;k>=0;k=locations[k].prev)list.push(k);
- return list.reverse();
-}
-// An independently specified, fictional custody statement. The observation and the journal key are separate evidence.
-const receiptBook=[
- {finalAt:'IN 04',ref:'RCP-007',proof:'EVD-001',kind:'deposit',order:'Bay/RCP-007/2',quantity:5000n,fee:0n,entry:'ENT-010',pending:['IN 04','IN 05']},
- {finalAt:'OUT 12',ref:'RCP-008',proof:'EVD-005',kind:'payment',order:'Order-73',quantity:2000n,fee:15n,entry:'ENT-060',pending:['OUT 12','OUT 13']},
- {finalAt:'V1.3',ref:'RCP-009',proof:'EVD-009',kind:'return',order:'Bay/RCP-007/2',quantity:5000n,fee:0n,entry:'ENT-043',pending:['V1.3']},
- {finalAt:'R3.7',ref:'RCP-010',proof:'EVD-017',kind:'payment',order:'Order-73',quantity:2000n,fee:15n,entry:'ENT-054',pending:['R3.7']},
- {finalAt:'X1.5',ref:'RCP-011',proof:'EVD-019',kind:'return',order:'Bay/RCP-007/2',quantity:5000n,fee:0n,entry:'ENT-055',pending:['X1.5']}
-];
-function compareInventory(i,db=stateAt(i),what='actual'){
- const history=new Set(historyTo(i).map(j=>steps[j].key)),here=steps[i]?.key;
- const observed=receiptBook.filter(r=>history.has(r.finalAt)).map(r=>({...r}));
- const credit=observed.find(r=>r.kind==='deposit');
- if(what==='identity'&&credit)credit.order='Bay/RCP-007/3';
- const payout=observed.find(r=>r.kind==='payment');
- const feeTest=payout?(payout.pending.includes(here)?'overrun':'case-fee'):null;
- if(payout&&what===feeTest)payout.fee=what==='overrun'?30n:19n;
- const amounts=new Map();
- for(const l of db.postings.filter(l=>l.account_id==='ACC-110')){
-   amounts.set(l.entry_id,(amounts.get(l.entry_id)??0n)+(l.side==='DR'?l.amount:-l.amount));
- }
- const matches=[],bindings=[],used=new Set();
- let timing=0n,outside=0n,feeReview=null;
- for(const {ref,proof,kind,order,quantity,fee,entry:id,pending} of observed){
-    const sent=kind==='payment',received=kind==='deposit',transferId=sent?'TRF-073':'TRF-042';
-    const t=transfer(db,transferId),w=findRow(db,'wallets',t?.wallet_id);
-    const entry=findRow(db,'entries',id),internal=amounts.get(id),value=received?quantity:-(quantity+fee);
-    const chain=kind==='return'?'RCP-007':ref;
-    const target=sent?'payment final':received?'asset received':'return final';
-    const key=received?order:ref;
-    const related=t&&t.reference===order&&t.direction===(sent?'out':'in')&&t.amount===quantity&&
-       t.chain_id===chain&&w?.id==='WAL-017'&&w.owner==='Cedar'&&w.asset==='TKN'&&!used.has(key);
-    // A fully explained timing difference can still exceed the customer's authority.
-    if(sent&&related&&typeof t.fee_cap==='bigint'&&t.fee_cap>=0n){
-      const plan=feePlan({principal:quantity,limit:t.fee_cap,outcome:'delivered',cost:fee});
-      if(plan.state==='review')feeReview=plan;
-    }
-    const known=related&&!entry&&internal===undefined&&pending.includes(here)&&
-       (!sent||(t.phase==='in flight'&&t.fee_paid===null))&&(!received||t.phase==='open')&&
-       (kind!=='return'||(ref==='RCP-011'?t.phase==='return pending'&&t.evidence==='EVD-018':t.phase==='under review'));
-    const match=related&&internal===value&&entry?.proof===proof&&entry.transfer_id===transferId&&
-       entry.event===target&&(!sent||t.fee_paid===fee);
-    const detail=received?order:sent?fmt(quantity)+' + '+fmt(fee)+' fee':'Authorized sender return';
-    used.add(key);
-    outside+=value;
-    if(known)timing+=value;
-    bindings.push([ref,order,t?.reference??'Missing',transferId,entry?.proof??'Pending',related?'Same instruction':'Check identity']);
-    matches.push([ref,detail,value,id,internal,known?'Timing':match?'Matched':'Investigate']);
-    amounts.delete(id);
- }
- if(what==='extra'||what==='offset'){
-    outside+=4n;
-    matches.push(['RCP-001','Unexplained credit',4n,null,undefined,'Investigate']);
- }
- if(what==='offset'){
-    outside-=4n;
-    matches.push(['RCP-002','Unexplained debit',-4n,null,undefined,'Investigate']);
- }
- for(const [id,v] of amounts)matches.push(['No receipt','Ledger only',0n,id,v,'Investigate']);
- const vault=ledger(db,'ACC-110'),expected=vault+timing,residual=outside-expected;
- const unmatched=matches.filter(r=>r[5]==='Investigate').length;
- return {outside,vault,expected,timing,residual,matches,unmatched,bindings,canSwap:!!credit,feeTest,feeReview,ok:!residual&&!unmatched&&!feeReview};
-}
-
 function testButtons(key,options,selected){
  return `<div role="group" class="pills" aria-label="${key==='fault'?'Recovery incident':'Custody statement'}">${options.map(([id,name])=>`<button data-act="test-case" data-key="${key}" data-value="${id}" aria-pressed="${id===selected}">${name}</button>`).join('')}</div>`;
 }
 function custodyExplanation(f,what){
  const {feeReview,residual,unmatched,timing,matches}=f;
- if(feeReview)return `<b>Fee above the limit. Sign-off blocked.</b> All ${fmt(abs(timing))} units have left custody and await posting. The timing adjustment explains the difference. The fee of ${fmt(feeReview.cost)} exceeds Cedar’s limit by ${fmt(feeReview.excess)}. Keep all ${fmt(feeReview.setAside)} units in Clearing. Investigate the attempt and establish who funds the excess before posting.`;
+ if(feeReview&&!unmatched)return `<b>Fee above the limit. Sign-off blocked.</b> All ${fmt(abs(timing))} units have left custody and await posting. The timing adjustment explains the difference. The fee of ${fmt(feeReview.cost)} exceeds Cedar’s limit by ${fmt(feeReview.excess)}. Keep all ${fmt(feeReview.setAside)} units in Clearing. Investigate the attempt and establish who funds the excess before posting.`;
  if(what==='case-fee'&&f.feeTest===what)return '<b>The fee differs by four units.</b> The statement reports 2,019 out and the journal recorded 2,015. The entry is already posted. No timing adjustment applies. Check the receipt and the agreement before making a linked correction.';
  if(what==='identity'&&f.canSwap)return `<b>Same amount, different output.</b> The statement lists output reference Bay/RCP-007/3. Cedar’s transfer TRF-042 lists output reference Bay/RCP-007/2. Both refer to receipt RCP-007 and 5,000 units. Only the output index distinguishes the two receipts. ${residual?'No timing adjustment is justified for a different output.':'The quantities agree at this cutoff. The output references still differ.'} Isolate the claim. Verify each output and its owner against the original receipt and address registry before releasing funds.`;
  if(unmatched)return `<b>${unmatched} unmatched movement${unmatched===1?'':'s'}.</b> ${residual?'The unexplained credit has no authenticated source or owner in this exercise.':'The two exceptions cancel numerically. Neither has a matching instruction or entry.'} Preserve the statement, isolate the affected scope and resolve each reference. Never invent a balancing entry.`;
+ if(f.coverage)return coverageMessage(f);
  if(timing)return `<b>Explained timing difference.</b> The finalized receipt has no journal entry yet. Assign an owner and deadline. Match it to entry ${matches.find(r=>r[5]==='Timing')[3]} once committed and remove the adjustment. No second transfer is needed.`;
  return '<b>Quantities agree at this cutoff.</b> This check covers recorded final movements only. A live dispatch or an open review still requires follow-up.';
+}
+function coverageMessage(f){
+ const c=f.coverage;
+ if(!c.treasuryMatches)return 'Treasury differs from the independent statement. Investigate before closing.';
+ if(f.feeReview)return 'The fee exceeds Cedar’s authority. Obtain approval for the company share before posting.';
+ if(!c.paid)return 'Company share approved. The 2,030-unit payment is still waiting to post. Keep the case open.';
+ if(c.gap>0n)return 'Custody is short by '+fmt(c.gap)+' units. The outflow matches the journal. Keep the case open until treasury restores coverage.';
+ if(!c.posted)return 'The top-up is confirmed. Post the five-unit credit to Company treasury and matching debit to Vault before closing.';
+ if(!f.ok)return 'The payment, customer backing or treasury still needs investigation.';
+ return c.signedOff?'Sign-off EVD-027 recorded. Both receipts match. All 2,975 units owed to Cedar are covered.':'Both receipts match and coverage is restored. The reviewer can sign off.';
+}
+function coverageView(f){
+ const c=f.coverage;
+ if(!c)return '';
+ const rows=[['Vault',fmt(f.vault),signed(f.timing),fmt(f.outside),signed(f.residual)]];
+ if(c.treasury!==null)rows.push(['Company treasury',fmt(c.treasury),signed(-c.pending),fmt(c.physical),signed(c.physical-c.treasury+c.pending)]);
+ return `<h3>Check the two inventories</h3>
+ ${scrollTable(['Account','Booked','Timing','Statement','Unexplained'],rows,'Custody and company treasury in TKN base units','stack fee-assets')}
+ <p>${c.paid?'Compare customer backing with Cedar’s claim. '+fmt(f.outside)+' − '+fmt(c.customer)+' = <b>'+signed(-c.gap)+' units</b>.':'The withdrawal is still in Clearing. Match the full outflow first, then compare backing with the remaining claim.'} Company treasury is separate.</p>`;
 }
 function custodyView(i){
  const what=inspect.statement??'actual',f=compareInventory(i,stateAt(i),what);
@@ -4311,9 +4632,12 @@ function custodyView(i){
  ${formula(fmt(vault)+' + ('+signed(timing)+') = '+fmt(expected)+' expected<br>'+fmt(outside)+' − '+fmt(expected)+' = <b>'+signed(residual)+' units net difference</b>'+(unmatched?'<br>'+unmatched+' movement'+(unmatched===1?' requires':'s require')+' investigation. Sign-off blocked.':''))}
  ${matches.length?scrollTable(['Receipt','Movement','Custody','Entry','Vault posting','Status'],matches.map(([ref,detail,v,id,l,result])=>[ref,detail,signed(v),id??'None',l===undefined?(result==='Timing'?'Pending':'None'):signed(l),badge(result==='Matched'?'green':result==='Timing'?'':'orange',result)]),'Independent movement comparison','values'):'<p>No finalized receipts or posted Vault movements yet. Pending notifications still need a decision.</p>'}
  <div class="answer ${f.ok?'pass':'flag'}" role="status">${custodyExplanation(f,what)}</div>
+ ${coverageView(f)}
+ ${what==='overrun'&&f.feeTest===what?chapterLink(7,'/overrun/1','See the same cost on the company-funded path'):''}
+ ${what==='actual'&&steps[i]?.key==='F.1'?chapterLink(7,'/overrun/1','Follow the company resolution'):''}
  ${bindings.length?`<details${what==='identity'?' open':''}><summary>How do the receipts identify the transfer?</summary>
  ${scrollTable(['Receipt','Source on statement','Transfer reference','Transfer','Entry proof','Identity'],bindings,'Movement identity comparison')}
- <p>The deposit uses network, transaction and output index together. A return has its own final receipt and points back to the original deposit. A withdrawal uses its order reference and the recorded movement ID. Each comparison also checks Cedar’s wallet, TKN and the principal. For a settled payment, the actual fee must match.</p>
+ <p>The deposit uses network, transaction and output index together. A return has its own final receipt and points back to the original deposit. Match each customer payment to its wallet, instruction, asset, receipt and actual fee. A company top-up has its own order and receipt, with no customer wallet posting.</p>
  <p>Identity is only one test. The posted amount and final proof must also agree. A pending posting qualifies for a timing adjustment only at the specified steps. In practice, authenticate the beneficiary and receipt independently.</p></details>`:''}
  <h3>Check the claims separately</h3>${claimView(i)}
  <p class="fine">This is a teaching statement. A real close requires a complete, independently obtained inventory for the same asset, locations, movement indexes and cutoff.</p>`;
@@ -4374,7 +4698,8 @@ function restoreRun(i,omit=false,statement='actual'){
  const expectedReview=expectedReviewAt(i);
  if(expectedReview!==restored.wallets[0].review)errors.push('Check the review case against the restored hold.');
  const intact=!errors.length;
- if(custody.feeReview)errors.push('The network fee exceeds authority by '+fmt(custody.feeReview.excess)+' units. Keep the commitment and resolve the excess before sign-off.');
+ if(custody.feeReview&&!custody.unmatched)errors.push('The network fee exceeds authority by '+fmt(custody.feeReview.excess)+' units. Keep the commitment and resolve the excess before sign-off.');
+ else if(!custody.ok&&custody.coverage&&!custody.unmatched)errors.push(coverageMessage(custody));
  else if(!custody.ok)errors.push(statement==='identity'&&custody.canSwap?'Receipt RCP-007 identifies output 3 on the statement and output 2 on the transfer. Resolve ownership before proceeding.':'The custody comparison has '+custody.unmatched+' unexplained movement'+(custody.unmatched===1?'':'s')+'.');
  return {plan,events,comparison,errors,restored,custody,intact,ok:!errors.length,lastApplied};
 }
@@ -4436,10 +4761,10 @@ function restoreView(i){
    ${r.events.length?scrollTable(['Step','Event','Replayed tables','Available'],r.events,'Local replay history'):''}
    <div class="buttons">${btn('verify','Verify restored state',true)}${btn('reset','Start over')}</div>`;
  }else{
-   body=`<div class="answer ${r.ok?'pass':'flag'}" role="status"><b>${r.ok?'Restored copy verified.':r.intact&&r.custody.feeReview?'Rows restored. Fee review open.':r.intact?'Rows restored. Custody unresolved.':'Stop. Keep the copy isolated.'}</b> ${r.ok?'All six tables match the protected target. The log is continuous and the journal, balances, holds and movement comparison pass.':r.errors.join(' ')}</div>
+   body=`<div class="answer ${r.ok?'pass':'flag'}" role="status"><b>${r.ok?'Restored copy verified.':r.intact&&r.custody.feeReview?'Rows restored. Fee review open.':r.intact&&r.custody.coverage&&r.custody.matched?'Rows restored. Funding case open.':r.intact?'Rows restored. Custody unresolved.':'Stop. Keep the copy isolated.'}</b> ${r.ok?'All six tables match the protected target. The log is continuous and the journal, balances, holds and movement comparison pass.':r.errors.join(' ')}</div>
    ${scrollTable(['Table','Restored rows','Expected rows','Field comparison'],r.comparison.map(([t,a,b,same])=>[t,a,b,badge(same?'green':'orange',same?'Equal':'Different')]),'Restored data comparison')}
    ${metrics([['Vault',fmt(r.custody.vault)],['Timing items',signed(r.custody.timing)],['Custody',fmt(r.custody.outside)],['Net difference',signed(r.custody.residual)]])}
-   <p>${r.ok?'Before enabling writes, reconcile everything that happened after this cutoff. '+whyStep(i)[1]+' Verify pending work and obtain independent approval before reopening.':r.intact&&r.custody.feeReview?'The restored rows match and the whole outflow is accounted for as a timing item. Restoring the books cannot increase Cedar’s authorization. Keep the affected payment on hold.':r.intact?'The recovery log and all six tables agree. The test statement still contains unmatched movements. A restore cannot resolve an external discrepancy. Keep the affected scope isolated and investigate each reference.':'Recover the complete protected log or another verified image. Never fill a missing entry from an assumed balance. A zero residual cannot repair lost history.'}</p>
+   <p>${r.ok?'Before enabling writes, reconcile everything that happened after this cutoff. '+whyStep(i)[1]+' Verify pending work and obtain independent approval before reopening.':r.intact&&r.custody.feeReview?'The restored rows match and the whole outflow is accounted for as a timing item. Restoring the books cannot increase Cedar’s authorization. Keep the affected payment on hold.':r.intact&&r.custody.coverage&&r.custody.matched?'The restored journal is intact. Continue the open case from this step, using the original references.':r.intact?'The recovery log and all six tables agree. The test statement still contains unmatched movements. A restore cannot resolve an external discrepancy. Keep the affected scope isolated and investigate each reference.':'Recover the complete protected log or another verified image. Never fill a missing entry from an assumed balance. A zero residual cannot repair lost history.'}</p>
    <div class="buttons">${r.intact?btn('reset','Repeat drill'):btn('load','Retry from protected image',true)}<button class="text" data-act="desk" data-tab="reconcile">Review the custody cutoff</button></div>`;
  }
  return heading+body+`<details><summary>What does this restore test cover?</summary><p>This drill loads an in-memory image and applies transaction after-images to a fresh copy. It checks chain order, immutable history, row values, event rules, rebuilt totals, the specified review decision and receipt timing. The reference data and test log live in this book.</p><p>Actual restores also require independent backups and keys, authenticated manifests, database log continuity, schema compatibility, case and queue recovery, split-brain prevention, elapsed time and data loss measurements, and rehearsed approval to reopen.</p></details>`;
@@ -4537,10 +4862,12 @@ function protocolCases(){
    const db=stateAt(i),comparison=compareInventory(i);
    const credit=compareInventory(i,db,'extra'),paired=compareInventory(i,db,'offset');
    const wrong=comparison.canSwap?compareInventory(i,db,'identity'):null;
-   const omission=restoreRun(i,true);
+   const omission=restoreRun(i,true),replay=restoreRun(i);
+   // The case is deliberately unresolved until both movements have posted.
+   const open=['F.1','F.2','F.3','F.4','F.5','F.6'].includes(s.key);
    return {
      valid:!verify(db,stateAt(locations[i].prev)).length&&db.wallets[0].review===expectedReviewAt(i),
-     covered:comparison.ok,waiting:comparison.timing,receipt:comparison.matches.find(row=>row[5]==='Timing')?.[0],restored:restoreRun(i).ok,
+     covered:comparison.matched&&comparison.ok===!open,open,waiting:comparison.timing,receipt:comparison.matches.find(row=>row[5]==='Timing')?.[0],restored:replay.intact&&replay.ok===!open,
      guarded:!omission.ok&&omission.lastApplied!==i&&omission.errors.some(s=>s.includes('missing from the recovery log')),
      extra:!credit.ok&&credit.unmatched===1&&credit.residual===4n,
      pair:!paired.ok&&paired.unmatched===2&&paired.residual===0n,
@@ -4551,7 +4878,7 @@ function protocolCases(){
 }
 function testBook(result=protocolCases()){
  const total=key=>result.filter(r=>r[key]).length;
- return {valid:total('valid'),covered:total('covered'),waiting:total('waiting'),restored:total('restored'),guarded:total('guarded'),
+ return {valid:total('valid'),covered:total('covered'),open:total('open'),waiting:total('waiting'),restored:total('restored'),guarded:total('guarded'),
    extra:total('extra'),pair:total('pair'),identity:total('identity'),applicable:result.filter(r=>r.identity!==null).length};
 }
 function protocolSummary(result){
@@ -4560,8 +4887,8 @@ function protocolSummary(result){
  const pending=result.map((r,i)=>r.waiting?`<li>${openControlAt(steps[i].key,'reconcile',steps[i].key)} <span><b>Receipt ${r.receipt}</b> · ${signed(r.waiting)} units · ${steps[i].name}</span></li>`:'').join('');
  const tryAt=(fault,text)=>openControlAt('OUT 12','reconcile',text,fault);
  return `<p>The checks run again each time this panel opens. Each call has its own rows, preceding state and custody cutoff.</p>
- ${metrics([['Verified',c.valid+' / '+n],['Reconciled',c.covered+' / '+n],['Restored',c.restored+' / '+n],['Gaps blocked',c.guarded+' / '+n]])}
- <p>${c.waiting} calls contain a final movement that has yet to post. The difference is explained at those cutoffs. Each restore test compares all six reconstructed tables. A separate run with a missing record must stop.</p>
+ ${metrics([['Verified',c.valid+' / '+n],['Custody checks',c.covered+' / '+n],['Restored',c.restored+' / '+n],['Gaps blocked',c.guarded+' / '+n]])}
+ <p>${c.waiting} calls contain a final movement that has yet to post. The difference is explained at those cutoffs. At ${c.open} steps of the fee overrun, the test also requires sign-off to stay blocked. A successful restore preserves that open case. Each restore test compares all six reconstructed tables. A separate run with a missing record must stop.</p>
  <details><summary>How to read the four results</summary>
  <p><b>Verify.</b> Check identities, amounts, event order, balanced postings per asset, fee batches, wallet totals and holds.</p>
  <p><b>Reconcile.</b> Compare each Vault movement with the fictional independent statement. Recognize only specified timing items. Unmatched movements require investigation even when the net difference is zero.</p>
@@ -4584,6 +4911,54 @@ function protocolSummary(result){
 
 
 const reasons={
+ "F.1": {
+  "why": "Cedar’s limit governs what we may charge. The custodian’s final receipt tells us what actually left. Match Order-73 and dispatch EVD-004 before acting.",
+  "effect": "Record RCP-012 on the payment. Vault still shows 50.00 TKN. Subtract the full unposted 20.30 to explain custody of 29.70. The five-unit overrun still needs a decision.",
+  "risk": "Retrying could pay Rowan twice. Taking the extra 0.05 TKN from Cedar would exceed the signed terms.",
+  "recover": "Keep 20.25 TKN committed. Confirm the final transaction and destination, block a repeat dispatch and investigate the fee limit breach."
+ },
+ "F.2": {
+  "why": "We must establish that the company can fund the difference. Its separate inventory plays no part in Cedar’s spendable balance.",
+  "effect": "Debit Company treasury and credit Opening equity for 1.00 TKN. This brings existing company funds into the example at PRC-005. The customer Vault is unchanged.",
+  "risk": "Counting the company’s entire treasury as customer backing would hide the need to replenish Vault.",
+  "recover": "Check ENT-070 against opening statement EVD-022. Import the opening once and keep the two inventories separate."
+ },
+ "F.3": {
+  "why": "The reviewer can commit company funds for this receipt. Cedar’s 0.25 TKN limit still applies.",
+  "effect": "Evidence EVD-023 binds APR-004 to TRF-073 and RCP-012. It covers five base units only. No money moves with approval.",
+  "risk": "An approval for another receipt or a different amount could turn an unexplained cost into a charge against the wrong party.",
+  "recover": "Verify the exact split, the original approval APR-002 and the separate company approval APR-004. Stop if the receipt or available treasury has changed."
+ },
+ "F.4": {
+  "why": "The custodian paid 20.30 TKN. Clearing can supply 20.25, so the company bears the last 0.05 as a cost.",
+  "effect": "Batch BAT-071 records the full outflow and the USD fee once. The 20.30 timing item is gone. The journal balances, yet only 29.70 TKN backs Cedar’s 29.75.",
+  "risk": "Crediting Vault only 20.25 would overstate custody. Debiting Customer again would charge Cedar twice for the committed amount.",
+  "recover": "Read ENT-071 and ENT-071F together. Escalate the uncovered five units and fund them from treasury. Preserve the payment and service entries."
+ },
+ "F.5": {
+  "why": "A debit to expense records who bears the cost. The company still has to supply the missing tokens.",
+  "effect": "TRF-075 records the company’s instruction. Its source is Company treasury and its destination is Vault. The five-unit shortfall remains open.",
+  "risk": "Treating an acknowledgment as a transfer could close the case without restoring backing.",
+  "recover": "Look up Cover/TRF-073 using EVD-025. Confirm that one funding request exists. Do not resend Cedar’s payment or issue a second top-up."
+ },
+ "F.6": {
+  "why": "Only a receipt proving that five units reached the correct custody account establishes the replenishment.",
+  "effect": "RCP-013 shows a five-unit increase at the custodian and an equal decrease in the company’s separate balance. The journals still need both sides.",
+  "risk": "A smaller net receipt, a debit without delivery or an unrelated top-up cannot clear the outstanding amount.",
+  "recover": "Preserve EVD-026. Match both locations, asset and net amount. Track +5 for Vault and −5 for treasury until the single internal transfer posts."
+ },
+ "F.7": {
+  "why": "The company is moving its own tokens to back an existing claim. Cedar has already been credited for every token owed.",
+  "effect": "ENT-072 increases Vault and reduces Company treasury at PRC-007. No second expense, customer credit or service fee arises.",
+  "risk": "Crediting Customer instead of treasury would increase what we owe and recreate the shortfall.",
+  "recover": "Check ENT-072 under TRF-075. Confirm the same receipt produced one debit to Vault and one credit to treasury before removing both timing items."
+ },
+ "F.8": {
+  "why": "A balanced entry, a matched custody statement and enough tokens to cover the customer are three separate tests.",
+  "effect": "Sign-off closes the exception. Treasury’s remaining 0.95 TKN plus 0.05 of expense explains its opening 1.00. Cedar is owed 29.75 TKN and has a separate $2.25 invoice.",
+  "risk": "Closing on a zero net difference alone could hide an unmatched payment, an unfunded customer claim or a duplicate charge.",
+  "recover": "Rebuild the entries, match RCP-012 and RCP-013 independently and confirm EVD-027. Keep the incident record and fix the dispatch control that allowed the overrun."
+ },
  "IN 01": {
   "why": "An arrival notice can be late or arrive twice. The desk needs a way to find the underlying payment before it credits anyone.",
   "effect": "The observer flags receipt RCP-007 for a lookup on Bay. The desk has a lead, with no confirmed amount or customer yet.",
@@ -5096,6 +5471,11 @@ const reasons={
  }
 };
 const openingReasons={
+ "overrun": {
+  "why": "The custodian has accepted one order. We branch before the movement ID is known so this example has only one final payment.",
+  "effect": "OUT 06 already moved 20.25 TKN to Clearing. Cedar can spend 29.75 and owes the $1.00 deposit fee. No withdrawal has posted.",
+  "risk": "Combining mutually exclusive receipts from two paths would double count the payment."
+ },
  "receive": {
   "why": "A known opening inventory lets us prove which movement creates the first claim.",
   "effect": "Start with wallet WAL-017, six empty ledger accounts and no transfers. The notice, the verified receipt and the first credit come later.",
@@ -5179,6 +5559,8 @@ function stepComparison(path,n){
  const i=stepIndex(path,n),now=stateAt(i);
  if(!n)return {label:'Opening availability',to:tok(available(now.wallets[0]))};
  const j=locations[i].prev,before=stateAt(j);
+ if(steps[i].key==='F.2')return {label:'Company treasury',from:'outside the example',to:tok(ledger(now,'ACC-115'))};
+ if(steps[i].key==='F.8')return {label:'Sign-off',from:'ready for review',to:transfer(now,replenishment).evidence};
  const earlier=balanceSet(before),later=balanceSet(now);
  const custodyBefore=compareInventory(j).outside,custodyAfter=compareInventory(i).outside;
  if(custodyBefore!==custodyAfter)return {label:'Confirmed custody',from:tok(custodyBefore),to:tok(custodyAfter)};
@@ -5196,9 +5578,13 @@ function receiptCalculation(i){
  if(!evidence)return '';
  const {receipt:r,calculation:plan,impliedFee,status}=evidence;
  const meaning=status==='proposed'?'Wait to see which transaction becomes final. The proposed fee has yet to post.':
+  plan.state==='review'?'Keep the commitment in Clearing. The extra '+fmt(plan.excess)+' units need a separate funding decision.':
+  plan.sponsorCost?'Cedar covers '+fmt(plan.charge)+' units and the company covers '+fmt(plan.sponsorCost)+' under APR-004. Nothing is released.':
   'Of the '+fmt(evidence.signedOrder.limit)+' units authorized for fees, '+fmt(plan.released)+' belong back in Customer. This release is separate from the change held in custody.';
+ const fund=transfer(stateAt(i),replenishment);
  return `<div><dt>${status==='proposed'?'Proposed':'Final'} receipt ${r.id} · TKN base units</dt>
-  <dd>${fmt(r.input)} input − ${fmt(r.recipient)} to Rowan − ${fmt(r.change)} in controlled change = <b>${fmt(impliedFee)} fee</b>. ${meaning}</dd></div>`;
+  <dd>${fmt(r.input)} input − ${fmt(r.recipient)} to Rowan − ${fmt(r.change)} in controlled change = <b>${fmt(impliedFee)} fee</b>. ${meaning}</dd></div>
+  ${fund?.chain_id?`<div><dt>Funding receipt ${fund.chain_id} · TKN base units</dt><dd>${fmt(fundingReceipt.debit)} from company treasury = ${fmt(fundingReceipt.credit)} into customer custody. The custodian charged zero. ${fund.phase==='complete'?'ENT-072 records both sides.':'Both sides await posting.'}</dd></div>`:''}`;
 }
 function stepExplanation(path,n,expanded=expandSteps,title='Explain this step'){
  const i=stepIndex(path,n),key=n?steps[i].key:'Opening',note=n?reasons[key]:openingReasons[path];
@@ -5267,6 +5653,7 @@ const terms=[
  ['Expense','A cost the company incurs. If the company pays for network work using its own fuel, it debits Network expense.',9],
  ['Fee budget','The most Cedar authorizes for network costs in one asset. Once the outcome is verified, release what remains after delivery and the agreed charge. A cost above the limit requires review.',6],
  ['Fee claims','An asset account for fees the company has earned and still expects to collect. The completed deposit and payment leave $2.25 due.',1],
+ ['Fee overrun','The part of a verified network fee above the agreed budget. In the worked example, the company pays the extra 0.05 TKN and restores customer backing from its treasury.',6],
  ['Finality','The point at which a network observation meets the selected acceptance policy. The evidence differs by network.',4],
  ['Freeze','An enforceable restriction on use or movement. It can require both a ledger reclassification and a separate custody action.',7],
  ['Gas','A measure of network work. A failed token transfer can still incur a fee in the network’s native asset.',9],
@@ -5361,7 +5748,7 @@ function paperFeeComparison(){
   return [tok(fee),tok(spent),over?'Review required':tok(released),over?'Unposted · '+tok(excess)+' over budget':tok(incoming-spent)];
  });
  return scrollTable(['Network fee','Left custody','Released','Available after settlement'],rows,'Network fee scenarios','paper-fees')+
- '<p>With a 0.30 TKN fee, 20.30 TKN left custody. That leaves 29.70 TKN at the custodian. The fee exceeds the limit by 0.05 TKN. Track the full outflow until review. Cedar can still spend 29.75 TKN and 20.25 TKN remains in Clearing.</p>'+
+ '<p>With a 0.30 TKN fee, 20.30 TKN left custody. That leaves 29.70 TKN at the custodian. During review, the wallet shows 29.75 TKN and Clearing holds 20.25 TKN. The worked example below follows the company’s decision to cover the excess.</p>'+
  '<p>A lost reply leaves the full commitment in place. If the custodian confirms cancellation before sending, release all 20.25 TKN. The payment earned no service fee.</p>';
 }
 const paperLabs={
@@ -5566,7 +5953,7 @@ function route(){
   }else if(current&&a&&document.getElementById(a)&&main.contains(document.getElementById(a))){
     const target=document.getElementById(a);
     if(target.tagName==='DETAILS')target.open=true;
-    target.scrollIntoView({block:'start'});
+    (target.closest('.fee-case')??target).scrollIntoView({block:'start'});
   }else window.scrollTo(0,0);
   if(revealCall&&revealCall===location.hash){
     const section=$('#sequence .step-why');
